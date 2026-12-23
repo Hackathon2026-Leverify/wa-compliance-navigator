@@ -1,0 +1,8 @@
+**
+!package.json
+!package-lock.json
+!client
+!server
+!shared
+!scripts/build.mjs
+!tsconfig.json

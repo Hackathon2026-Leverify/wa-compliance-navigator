@@ -1,1 +1,59 @@
-# wa-compliance-navigator
+# WA Compliance Navigator
+
+Helps small businesses see which IRS and Washington State taxes, permits and returns apply, when each is due, and how to file.
+General information only. The rules were matched to official pages, but no tax professional has reviewed them yet.
+
+**How it is built:** React pages and a Node/Express API in one Cloud Run service. Data is in Firestore, under each person's Google account. Firestore was chosen over Cloud SQL because each business is one self-contained record, and there is no database server to run or pay for while idle.
+
+| Folder | What is in it |
+| --- | --- |
+| `client/` | Screens. `look.css` is the current design. `__MINT__` in the code marks it, and the branches for an earlier design are left out of the build |
+| `server/` | API, Google sign-in, Firestore, Claude assistant |
+| `shared/` | Rules, rates, deadline calculations, data checks |
+| `scripts/gcp-setup.sh` | One-time Google Cloud setup |
+| `.github/workflows/deploy.yml` | Tests, then deploys `main` to Cloud Run |
+
+## Run it on your computer
+Needs Node 22 or newer, and Java 21 or newer for the local database.
+```bash
+npm ci
+cp .env.example .env     # fill in GOOGLE_CLIENT_ID, SESSION_SECRET and ALLOWED_EMAILS or ALLOWED_DOMAINS
+npm run db               # terminal 1: local database, emptied when it stops
+npm run dev              # terminal 2: http://localhost:8080
+```
+Tests: `npm test` (rules and API), `npm run test:e2e` (browser, after `npx playwright install chromium`), `npm run test:emulator` (everything on Google's Firestore emulator).
+
+## Put it online
+1. **Google Cloud.** In Cloud Shell, from this folder (creates resources in a billed project, and asks first):
+   ```bash
+   PROJECT_ID=your-project REGION=us-west1 GITHUB_REPO=Hackathon2026-Leverify/wa-compliance-navigator bash scripts/gcp-setup.sh
+   ```
+2. **Google sign-in.** APIs & Services > OAuth consent screen: choose Internal if everyone is in your Google Workspace. Then Credentials > Create OAuth client ID > Web application. Under Authorized JavaScript origins add the two addresses the script printed, plus `http://localhost:8080` and `http://localhost`. No redirect address and no client secret are needed.
+3. **GitHub.** Settings > Secrets and variables > Actions. Copy the values the script printed.
+
+   | Secrets | Variables |
+   | --- | --- |
+   | `GCP_WORKLOAD_IDENTITY_PROVIDER` | `GCP_PROJECT_ID`, `GCP_REGION`, `CLOUD_RUN_SERVICE`, `FIRESTORE_DATABASE` |
+   | `GCP_DEPLOY_SERVICE_ACCOUNT` | `GOOGLE_CLIENT_ID`, `ALLOWED_DOMAINS`, `ALLOWED_EMAILS`, `ENABLE_ASSISTANT` |
+4. **Push to `main`,** or run the workflow by hand. The live address is in the run summary.
+
+App secrets (`SESSION_SECRET`, `ANTHROPIC_API_KEY`) stay in Secret Manager and never go to GitHub. To change one, add a new version there and deploy again.
+
+## API
+Every route needs a sign-in except `/api/health`, `/api/config` and `/api/auth/*`.
+
+| Route | Does |
+| --- | --- |
+| `GET /api/me` | Who is signed in |
+| `GET, POST /api/businesses` | List, create |
+| `GET, PUT, DELETE /api/businesses/:id` | Read, replace, delete. `PUT` needs `If-Match` with the last `updated` value |
+| `GET, PUT /api/start` | Progress in Start a Business |
+| `POST /api/businesses/:id/ask` | Ask Claude about a saved business, answered line by line |
+| `POST /api/start/ask` | The same for a plan that is not saved yet. The server works the plan out again from the answers |
+
+## Good to know
+- Each person sees only their own businesses. Project admins can read the database.
+- Sign-ins last 12 hours. Removing someone from the team list takes effect at the next deploy.
+- The compliance bars show what people tick in the app. Nothing is checked with the IRS or the State.
+- Request limits are counted per running copy of the app (at most 3).
+- When a question is asked, the answers for that business go to Claude. Web searches get the question only.

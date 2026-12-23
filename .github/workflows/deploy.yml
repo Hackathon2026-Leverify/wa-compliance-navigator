@@ -1,0 +1,69 @@
+name: Test and deploy
+on:
+  push: { branches: [main] }
+  pull_request:
+  workflow_dispatch:
+permissions: { contents: read }
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm }
+      - uses: actions/setup-java@v6
+        with: { distribution: temurin, java-version: 25 }
+      - run: npm ci
+      - run: npm audit --omit=dev --audit-level=high
+      - run: npm run typecheck
+      - run: npx playwright install --with-deps chromium
+      - name: All tests, on Google's Firestore emulator
+        run: npm run test:emulator
+
+  deploy:
+    needs: test
+    # Skipped until the repository variables are filled in, so the first push only runs the tests.
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.GCP_PROJECT_ID != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency: { group: deploy, cancel-in-progress: false }
+    permissions: { contents: read, id-token: write }
+    env:
+      PROJECT: ${{ vars.GCP_PROJECT_ID }}
+      REGION: ${{ vars.GCP_REGION }}
+      SERVICE: ${{ vars.CLOUD_RUN_SERVICE || 'wa-compliance-navigator' }}
+      GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
+      ALLOWED_DOMAINS: ${{ vars.ALLOWED_DOMAINS }}
+      ALLOWED_EMAILS: ${{ vars.ALLOWED_EMAILS }}
+      ENABLE_ASSISTANT: ${{ vars.ENABLE_ASSISTANT }}
+      DATABASE: ${{ vars.FIRESTORE_DATABASE || '(default)' }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ secrets.GCP_DEPLOY_SERVICE_ACCOUNT }}
+      - uses: google-github-actions/setup-gcloud@v3
+      - name: Build and store the image
+        run: |
+          IMAGE="$REGION-docker.pkg.dev/$PROJECT/$SERVICE/app:$GITHUB_SHA"
+          gcloud auth configure-docker "$REGION-docker.pkg.dev" --quiet
+          docker build -t "$IMAGE" .
+          docker push "$IMAGE"
+          echo "IMAGE=$IMAGE" >> "$GITHUB_ENV"
+      - name: Deploy to Cloud Run
+        run: |
+          SECRETS="SESSION_SECRET=$SERVICE-session-secret:latest"
+          if [ "$ENABLE_ASSISTANT" = "true" ]; then SECRETS="$SECRETS,ANTHROPIC_API_KEY=$SERVICE-anthropic-api-key:latest"; fi
+          gcloud run deploy "$SERVICE" --project "$PROJECT" --region "$REGION" --image "$IMAGE" --quiet \
+            --service-account "$SERVICE-run@$PROJECT.iam.gserviceaccount.com" \
+            --cpu 1 --memory 512Mi --min-instances 0 --max-instances 3 --timeout 300 \
+            --set-env-vars "^;^GOOGLE_CLIENT_ID=$GOOGLE_CLIENT_ID;ALLOWED_DOMAINS=$ALLOWED_DOMAINS;ALLOWED_EMAILS=$ALLOWED_EMAILS;FIRESTORE_DATABASE=$DATABASE" \
+            --set-secrets "$SECRETS"
+      - name: Check that it answers
+        run: |
+          URL=$(gcloud run services describe "$SERVICE" --project "$PROJECT" --region "$REGION" --format 'value(status.url)')
+          curl --fail --silent --show-error --retry 5 --retry-all-errors "$URL/api/health"
+          echo "Live at $URL" >> "$GITHUB_STEP_SUMMARY"

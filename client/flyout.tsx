@@ -1,0 +1,33 @@
+import { useEffect, useRef, useState, type FocusEvent, type ReactNode } from 'react';
+import { Check, ChevronDown, ChevronRight, type LucideIcon } from 'lucide-react';
+import { go } from './route';
+/** One choice. `items` are what the cursor reveals. `href` is what a click opens. */
+export interface Choice { id: string; name: string; sub?: string; icon?: LucideIcon; no?: number; done?: boolean; items?: Choice[]; foot?: ReactNode; /** Short facts shown above the options. */ lead?: ReactNode; two?: boolean; href?: string; act?: () => void; empty?: string }
+const Mark = ({ c, big }: { c: Choice; big?: boolean }) => { const I = c.icon; return c.done ? <span className="grid size-7 shrink-0 place-items-center rounded-full bg-teal text-white"><Check size={16} aria-label="Done" /></span> : c.no ? <span aria-hidden className={`grid shrink-0 place-items-center rounded-full bg-teal font-bold text-white ${big ? 'size-9 text-lg' : 'size-7 text-sm'}`}>{c.no}</span> : I ? <I size={big ? 24 : 21} aria-hidden className="shrink-0" /> : null; };
+const has = (c: Choice) => Boolean(c.items?.length || c.foot || c.empty);
+
+/**
+ * Lists that open beside each other as the cursor moves, and close when it leaves. A click opens the page.
+ * Keyboard focus reveals like the cursor does. On touch screens the first tap reveals and the next one opens.
+ */
+export function Flyout({ title, items, onPick }: { title: string; items: Choice[]; onPick?: () => void }) {
+  const [path, setPath] = useState<string[]>([]), timer = useRef(0), touch = useRef(false), box = useRef<HTMLDivElement>(null);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const later = (f: () => void, ms: number) => { clearTimeout(timer.current); timer.current = window.setTimeout(f, ms); }, stay = () => clearTimeout(timer.current);
+  const hide = () => { if (document.activeElement?.tagName === 'SELECT' && box.current?.contains(document.activeElement)) return; later(() => setPath([]), 300); }; // an open list of businesses counts as staying
+  const open = (c: Choice) => { stay(); onPick?.(); if (c.act) c.act(); if (c.href) go(c.href); };
+  const levels: { key: string; name: string; from?: Choice; xs: Choice[] }[] = [{ key: 'top', name: title, xs: items }]; for (const id of path) { const c = levels.at(-1)!.xs.find((x) => x.id === id); if (!c || !has(c)) break; levels.push({ key: c.id, name: c.name, from: c, xs: c.items ?? [] }); }
+  const row = (c: Choice, depth: number) => { const on = path[depth] === c.id && has(c), at = [...path.slice(0, depth), c.id], cls = `flex w-full cursor-pointer items-center gap-3 rounded-xl px-3 text-left leading-snug text-ink no-underline hover:bg-[#d6edea] hover:no-underline ${depth ? 'min-h-11 py-2' : 'min-h-16 py-3'} ${on ? '!bg-[var(--pick)]' : ''}`;
+    const inner = <><Mark c={c} big={!depth} /><span className="min-w-0 flex-1"><span className={depth ? '' : 'serif block text-xl font-semibold leading-tight'}>{c.name}</span>{c.sub && <span className="block text-sm text-muted">{c.sub}</span>}</span>{has(c) && <ChevronRight size={18} aria-hidden className="shrink-0" />}</>;
+    const ev = { onPointerDown: (e: { pointerType: string }) => { touch.current = e.pointerType === 'touch'; }, onPointerEnter: (e: { pointerType: string }) => { if (e.pointerType !== 'touch') later(() => setPath(at), 50); }, onFocus: () => { if (!touch.current) setPath(at); }, onClick: (e: { preventDefault: () => void; stopPropagation: () => void }) => { e.preventDefault(); e.stopPropagation(); if ((touch.current && has(c) && !on) || !(c.href || c.act)) { stay(); setPath(at); return; } open(c); } };
+    return <li key={c.id}>{c.href ? <a href={c.href} aria-expanded={has(c) ? on : undefined} className={cls} {...ev}>{inner}</a> : <button type="button" aria-expanded={has(c) ? on : undefined} className={cls} {...ev}>{inner}</button>}</li>; };
+  const blur = (e: FocusEvent) => { if (!touch.current && !box.current?.contains(e.relatedTarget as Element | null) && !box.current?.matches(':hover')) hide(); };
+  return <><div ref={box} onBlur={blur} onPointerLeave={(e) => { if (e.pointerType === 'mouse') hide(); }} className="hidden items-stretch gap-4 text-left text-ink md:flex">{levels.map((l, d) => <section key={d} aria-label={l.name} data-card="" onPointerEnter={d ? stay : undefined} className={`min-w-0 bg-white p-3 ${d === 0 ? 'w-[17.5rem] shrink-0' : l.from?.two ? 'flex-[2]' : 'max-w-md flex-1'}`}><h2 className="px-3 pb-2 pt-1 !text-lg">{l.name}</h2>{l.from?.lead}{l.xs.length > 0 && <ul className={l.from?.two ? 'grid grid-cols-2 gap-x-2' : ''}>{l.xs.map((c) => row(c, d))}</ul>}{l.from?.empty && !l.xs.length && <p className="px-3 text-muted">{l.from.empty}</p>}{l.from?.foot}</section>)}</div>
+    <div className="text-left text-ink md:hidden"><h2 className="mb-2.5 !text-lg">{title}</h2>{items.map((c) => <Fold key={c.id} c={c} group="top" open={open} />)}</div></>;
+}
+/** The same choices on a phone, folding open one under the other. */
+function Fold({ c, group, open }: { c: Choice; group: string; open: (c: Choice) => void }): ReactNode {
+  const top = group === 'top';
+  if (!has(c)) return <a href={c.href} onClick={(e) => { e.preventDefault(); e.stopPropagation(); open(c); }} className="flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 leading-snug text-ink no-underline"><Mark c={c} /><span className="flex-1">{c.name}{c.sub && <span className="block text-sm text-muted">{c.sub}</span>}</span><ChevronRight size={17} aria-hidden className="shrink-0" /></a>;
+  return <details name={group} className={`${top ? 'group/a mb-3 overflow-hidden rounded-xl border-2 border-teal bg-white' : 'group/b'}`}><summary className={`flex items-center gap-3 px-3 ${top ? 'min-h-16 group-open/a:bg-[var(--pick)]' : 'min-h-12 rounded-lg font-semibold group-open/b:bg-teal-wash'}`}><Mark c={c} big={top} /><span className="min-w-0 flex-1"><span className={top ? 'serif block text-xl font-semibold leading-tight' : ''}>{c.name}</span>{c.sub && <span className="block text-sm font-normal text-muted">{c.sub}</span>}</span><ChevronDown size={20} aria-hidden className={`shrink-0 ${top ? 'group-open/a:rotate-180' : 'group-open/b:rotate-180'}`} /></summary><div className={top ? 'border-t-2 border-teal p-2' : 'mb-2 ml-4 border-l-2 border-[var(--pick)] pl-1'}>{c.lead}{c.items?.map((x) => <Fold key={x.id} c={x} group={`${group}-${c.id}`} open={open} />)}{c.empty && !c.items?.length && <p className="px-3 py-2 text-muted">{c.empty}</p>}{c.foot}{c.href && <a href={c.href} onClick={(e) => { e.preventDefault(); e.stopPropagation(); open(c); }} className="block px-3 py-2.5 text-sm font-semibold">See all details</a>}</div></details>;
+}

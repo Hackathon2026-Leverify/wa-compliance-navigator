@@ -1,0 +1,33 @@
+@import 'tailwindcss';
+@source ".";
+@font-face { font-family: 'Fraunces Variable'; font-weight: 100 900; font-display: swap; src: url(fraunces.woff2) format('woff2'); }
+@font-face { font-family: 'Poppins'; font-weight: 400; font-display: swap; src: url(poppins-400.woff2) format('woff2'); }
+@font-face { font-family: 'Poppins'; font-weight: 500; font-display: swap; src: url(poppins-500.woff2) format('woff2'); }
+@font-face { font-family: 'Public Sans Variable'; font-weight: 100 900; font-display: swap; src: url(public-sans.woff2) format('woff2'); }
+:root { color-scheme: light; }
+@theme {
+  --font-sans: 'Public Sans Variable', ui-sans-serif, system-ui, sans-serif;
+  --color-navy: #12284c; --color-navy-deep: #0b1b36; --color-navy-soft: #33496f; --color-teal: #0b7a75; --color-teal-deep: #075e5a; --color-teal-wash: #e3f3f1;
+  --color-paper: #f5f7f9; --color-line: #d8dfe7; --color-ink: #16233a; --color-muted: #56657c;
+  --color-amber: #8a5300; --color-amber-wash: #fdf1dc; --color-red: #a8261c; --color-red-wash: #fdeae7;
+}
+@layer base {
+  body { @apply bg-paper text-ink font-sans antialiased; font-size: 15.5px; line-height: 1.55; }
+  h1 { @apply text-navy text-[1.75rem] font-bold leading-tight tracking-tight text-balance; }
+  h2 { @apply text-navy text-lg font-bold leading-snug; } h3 { @apply font-semibold leading-snug; }
+  a { @apply text-teal-deep; } a:hover { @apply underline; }
+  :focus-visible { outline: 3px solid #2aa39c; outline-offset: 2px; border-radius: 4px; }
+  summary { cursor: pointer; list-style: none; } summary::-webkit-details-marker { display: none; }
+  input:not([type=checkbox],[type=radio],[type=file]), select, textarea { @apply w-full rounded-md border border-[#9aa8ba] bg-white px-3 py-2 text-ink; }
+  label, fieldset { min-width: 0; } select { max-width: 100%; }
+  label > span:first-child, legend { @apply mb-1 block text-sm font-semibold; }
+}
+@layer components {
+  .overflow-x-auto { position: relative; } /* keeps hidden link text inside scrolling tables */
+  .btn { @apply inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-md bg-teal px-4 py-2 text-sm font-semibold text-white no-underline hover:bg-teal-deep hover:no-underline disabled:cursor-wait disabled:opacity-60; }
+  .btn-2 { @apply inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-md border border-[#9aa8ba] bg-white px-4 py-2 text-sm font-semibold text-navy no-underline hover:border-navy hover:no-underline disabled:opacity-60; }
+  .btn-x { @apply inline-flex min-h-10 cursor-pointer items-center rounded-md border border-red/40 bg-white px-4 py-2 text-sm font-semibold text-red hover:bg-red-wash; }
+  .panel { @apply rounded-lg border border-line bg-white; }
+  .tbl { @apply w-full text-left text-sm; } .tbl th { @apply border-b border-line px-3 py-2 font-semibold text-muted; } .tbl td { @apply border-b border-line px-3 py-2 align-top; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

@@ -1,0 +1,45 @@
+/* A second look for the same screens: serif headings, cards with a hard shadow and round buttons, in the app's own sea green and navy. */
+@layer base {
+  :root { --mint: #d9f0ed; --pick: #bfe4e0; --edge: #0b7a75; --ink: #12284c; --hard: 7px 7px 0 0 #8fc9c4; }
+  body { background: #fdfefe; font-size: 16px; }
+  h1, h2, h3, .serif { font-family: 'Fraunces Variable', Georgia, serif; font-weight: 500; letter-spacing: 0; }
+  h1 { font-size: 2.35rem; line-height: 1.12; } h2 { font-size: 1.55rem; line-height: 1.2; } h3 { font-size: 1.2rem; }
+  :focus-visible { outline-color: #2aa39c; }
+  input:not([type=checkbox],[type=radio],[type=file]), select, textarea { border: 1.5px solid #6f8a93; border-radius: 12px; }
+}
+@layer components {
+  .btn, .btn-2, .btn-x { font-family: 'Poppins', sans-serif; border-radius: 999px; padding-inline: 1.15rem; font-weight: 500; }
+  .btn { background: #0b7a75; color: #fff; box-shadow: 3px 4px 8px rgb(7 94 90 / .3); } .btn:hover { background: #075e5a; }
+  .btn-2 { background: #fff; border: 1.5px solid #0b7a75; color: #075e5a; } .btn-2:hover { background: #0b7a75; color: #fff; }
+  .panel { border: 2px solid var(--edge); border-radius: 14px; }
+}
+.glow { background: radial-gradient(34rem 26rem at 8% 18%, #bfe4e0 0%, #bfe4e033 55%, transparent 72%), radial-gradient(34rem 28rem at 66% 100%, #bfe4e0 0%, #bfe4e033 52%, transparent 70%), #fdfefe; }
+.glow-top { background: radial-gradient(30rem 20rem at 0% 0, #bfe4e0 0%, #bfe4e033 50%, transparent 72%), radial-gradient(28rem 16rem at 92% 0, #d9f0ed 0%, transparent 70%), #fdfefe; }
+.mint-card { background: var(--mint); border: 2.5px solid var(--edge); border-radius: 16px; box-shadow: var(--hard); transition: transform .15s, box-shadow .15s; }
+button.mint-card:hover { transform: translate(-2px, -2px); box-shadow: 10px 10px 0 0 #8fc9c4; }
+.mint-card .frame { border: 2px solid #ffffff; border-radius: 12px; box-shadow: 3px 3px 0 0 #a3d5d0; }
+/* agency and section bars turn mint; the agency's own color stays in its round icon */
+[data-bar] { background: var(--mint) !important; border-bottom: 2px solid var(--edge); color: var(--ink) !important; font-size: 1.1rem; }
+[data-bar] .text-white { color: var(--ink) !important; }
+[data-bar] > svg:first-child { box-sizing: content-box; width: 20px; height: 20px; padding: 8px; border-radius: 999px; background: var(--c); color: #fff !important; }
+[data-bar] a, [data-bar] button { font-family: 'Poppins', sans-serif; font-weight: 500; border-radius: 999px; border: 1.5px solid var(--edge); font-size: .84rem; }
+[data-bar] a:not([target]) { border: 0; }
+[data-bar] .font-bold { font-family: 'Fraunces Variable', Georgia, serif; font-weight: 600; font-size: 1.22rem; }
+[data-month] { border: 2px solid var(--edge) !important; border-radius: 14px !important; padding: .85rem !important; box-shadow: 4px 4px 0 0 #8fc9c4; } [data-month]:hover { background: #e3f3f1; } [data-month=on] { background: var(--mint); }
+[data-month] .font-bold.text-navy:first-child:not(.text-3xl) { font-family: 'Fraunces Variable', Georgia, serif; font-weight: 600; font-size: 1.1rem; }
+@container (min-width: 0) { ol:has(> li > [data-month]) { gap: .9rem; } }
+[data-card] { border: 2px solid var(--edge) !important; border-radius: 14px !important; box-shadow: 5px 5px 0 0 #8fc9c4; }
+[data-tag] { border-radius: 999px !important; padding-inline: .55rem !important; }
+dialog { border: 2.5px solid var(--edge); border-radius: 20px !important; } dialog::backdrop { background: rgb(20 40 37 / .6); }
+dialog h2 { font-size: 1.6rem !important; }
+@media (max-width: 480px) { h1 { font-size: 1.9rem; } }
+
+/* the choices in the Start window, the company types and the How to register card */
+[aria-label="Kind of business"] button, [aria-label="Company type"] button { border: 2px solid var(--edge) !important; border-radius: 14px; box-shadow: 4px 4px 0 0 #8fc9c4; }
+[aria-label="Kind of business"] button { background: var(--mint) !important; font-family: 'Fraunces Variable', Georgia, serif; font-weight: 500; font-size: 1.12rem; } [aria-label="Kind of business"] button svg { color: var(--ink); }
+[aria-label="Kind of business"] button:hover, [aria-label="Company type"] button:hover { background: #d6edea !important; }
+main button.border-teal:not([aria-pressed]) { border: 2px solid var(--edge); border-radius: 14px; background: var(--mint); box-shadow: 5px 5px 0 0 #8fc9c4; } main button.border-teal .text-muted { color: var(--ink); }
+
+/* compliance bars move when something is ticked */
+.score-h { transition: height .5s ease-out; } .score-w { transition: width .5s ease-out; }
+@media (prefers-reduced-motion: reduce) { .score-h, .score-w { transition: none; } }

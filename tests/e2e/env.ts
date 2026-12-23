@@ -1,0 +1,1 @@
+export const TEST_ENV = { NODE_ENV: 'test', GOOGLE_CLIENT_ID: 'test.apps.googleusercontent.com', SESSION_SECRET: 'browser-tests-only-browser-tests-only', ALLOWED_DOMAINS: 'team.example', ANTHROPIC_API_KEY: 'test' };

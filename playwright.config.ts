@@ -1,0 +1,2 @@
+import { defineConfig } from '@playwright/test';
+export default defineConfig({ testDir: 'tests/e2e', timeout: 60_000, workers: 1, use: { actionTimeout: 8000, baseURL: 'http://localhost:4100', viewport: { width: 1360, height: 900 }, launchOptions: process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {} }, webServer: { command: 'npx tsx tests/e2e/server.ts', url: 'http://localhost:4100/api/health', reuseExistingServer: false } });

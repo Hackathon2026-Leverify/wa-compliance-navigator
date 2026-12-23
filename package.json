@@ -1,0 +1,50 @@
+{
+  "name": "wa-compliance-navigator",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "start": "node --enable-source-maps dist/server.js",
+    "dev": "npm run build && node --env-file=.env --enable-source-maps dist/server.js",
+    "db": "npx -y firebase-tools@15 emulators:start --only firestore --project demo-wacn",
+    "typecheck": "tsc --noEmit",
+    "test": "npm run build && vitest run",
+    "test:e2e": "npm run build && playwright test",
+    "test:emulator": "npm run build && npx -y firebase-tools@15 emulators:exec --only firestore --project demo-wacn \"vitest run && playwright test\""
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
+    "@google-cloud/firestore": "^9.4.1",
+    "compression": "^1.8.2",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.6",
+    "google-auth-library": "^11.4.1",
+    "helmet": "^9.0.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@fontsource-variable/fraunces": "^5.3.2",
+    "@fontsource-variable/public-sans": "^5.3.1",
+    "@fontsource/poppins": "^5.3.1",
+    "@playwright/test": "^1.66.1",
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/compression": "^1.8.1",
+    "@types/express": "^5.0.6",
+    "@types/node": "^22.20.8",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "esbuild": "^0.28.2",
+    "lucide-react": "^1.96.0",
+    "postcss": "^8.5.35",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tailwindcss": "^4.3.5",
+    "tsx": "^4.23.16",
+    "typescript": "5.9",
+    "vitest": "^5.1.2"
+  }
+}
