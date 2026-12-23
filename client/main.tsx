@@ -20,7 +20,8 @@ import { Begin, planOf, StartPage } from './start';
 import { ChartColumn, Rocket, Trash2, BadgeCheck, BookOpen, CalendarDays, House, ListChecks, MessageCircle, Settings as SettingsIcon, Store, type LucideIcon } from 'lucide-react';
 import { AGENCY, type Agency } from './graphics';
 import { ScoreLine, ScorePage } from './score';
-import { AgencyPage, DeadlineChip, GuidesPage, HomePage, HowPage, PermitsPage, PlannerPage } from './screens';
+import { RegisterPage } from './register';
+import { Settings as Schedule, AgencyPage, DeadlineChip, GuidesPage, HomePage, HowPage, PermitsPage, PlannerPage } from './screens';
 import { biz, businesses, load, me, signOut, onStore, remove, save, status, storeVersion, type ChatMsg, saveStart, startNote } from './store';
 import { activity } from '@shared/knowledge/activities';
 import { compute } from './view';
@@ -124,12 +125,13 @@ async function page(path: string, query: string): Promise<ReactNode> {
   switch (m[2]) {
     case '': return <Live key={id} f={() => <HomePage id={id} />} />;
     case 'irs': case 'dor': case 'lni': case 'esd': case 'pfml': case 'sos': case 'dshs': return <Live key={m[2]} f={() => <AgencyPage id={id} k={m[2] as Agency} />} />;
+    case 'register': return <Live key={(q.item ?? '') + (q.k ?? '')} f={() => <RegisterPage id={id} item={q.item} k={q.k} />} />;
     case 'score': return <Live key={q.month ?? ''} f={() => <ScorePage id={id} month={q.month} />} />;
     case 'permits': case 'registrations': case 'licenses': return <PermitsPage id={id} />;
     case 'guides': return <GuidesPage id={id} />;
     case 'how': return <HowPage key={`${q.req}|${q.task}`} id={id} code={q.req} taskId={q.task} />;
     case 'planner': case 'calendar': return q.req ? <HowPage id={id} code={q.req} /> : <PlannerPage id={id} month={q.month} view={q.view} show={q.show} />;
-    case 'profile': if (!q.step) return <div className="max-w-3xl"><PageHead title="Business details">Change an answer and your list and dates are worked out again. Finished items stay.</PageHead><QuickSetup key={id} id={id} /><p className="mt-4 text-sm"><a href={`/b/${id}/profile?step=1`}>All details (optional)</a></p></div>; return <div className="max-w-3xl"><PageHead title="Business details">Change an answer and your list and dates are worked out again. Finished items stay.</PageHead><Wizard key={id + (q.step ?? '')} id={id} step={q.step ? Math.min(6, Math.max(1, Number(q.step) || 1)) : undefined} /></div>;
+    case 'profile': if (!q.step) return <div className="max-w-3xl"><PageHead title="Business details">Change an answer and your list and dates are worked out again. Finished items stay.</PageHead><QuickSetup key={id} id={id} />{__MINT__ && <div className="mt-8"><Live key={id} f={() => <Schedule id={id} v={compute(id)} />} /></div>}<p className="mt-4 text-sm"><a href={`/b/${id}/profile?step=1`}>All details (optional)</a></p></div>; return <div className="max-w-3xl"><PageHead title="Business details">Change an answer and your list and dates are worked out again. Finished items stay.</PageHead><Wizard key={id + (q.step ?? '')} id={id} step={q.step ? Math.min(6, Math.max(1, Number(q.step) || 1)) : undefined} /></div>;
     case 'advisor': return <Live key="start" f={() => <StartPage />} />;
     case 'assistant': if (q.ask) pendingQ = q.ask; return <Assistant key={id + (q.ask ?? '')} id={id} />;
     case 'knowledge': return <Knowledge />;

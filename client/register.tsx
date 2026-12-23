@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Check, ChevronDown, ClipboardCheck, Clock, CircleDollarSign, ExternalLink, KeyRound, X } from 'lucide-react';
+import { Check, ChevronDown, ChevronRight, ClipboardCheck, Clock, CircleDollarSign, ExternalLink, KeyRound, X } from 'lucide-react';
 import { SIGNUPS, type Signup } from '@shared/knowledge/register';
 import { sources } from '@shared/knowledge/sources';
 import { START } from '@shared/knowledge/start';
@@ -7,6 +7,8 @@ import { Ext } from './components/ui';
 import { buildFacts } from '@shared/engine/facts';
 import { setFact, setStep, updateObligation } from './actions';
 import { AGENCY, type Agency } from './graphics';
+import { AskBar } from './askbar';
+import { Detail } from './plan';
 import { biz, saveStart, startNote } from './store';
 import { ACTIVE, compute, profileOf } from './view';
 
@@ -50,9 +52,31 @@ function Guide({ id, type, k, onClose }: { id?: string; type?: string; k?: Agenc
     {only ? <button type="button" className="btn-2 mt-4" onClick={() => setOnly(undefined)}>See all agencies</button> : not.length > 0 && <p className="mt-4 text-sm text-muted"><strong>Not needed for you now:</strong> {not.map((r) => r.s.name).join(', ')}.</p>}
     <p className="mt-4 text-xs text-muted">Trades such as electrical and plumbing have their own L&I licenses, which are not covered here. Never type a Social Security number in this app.</p></Popup>;
 }
+/** Agencies the reader has opened, so they are still open after looking at one registration and coming back. */
+const opened = new Set<string>();
+const titleOf = (a: 'all' | Agency) => (a === 'all' ? 'State login' : AGENCY[a].name);
+/** Every agency as a heading. A click shows what to register there, and each of those opens its own page. */
+export function RegisterFolds({ id, k }: { id: string; k?: string }) {
+  const rows = rowsFor(id), must = rows.filter((r) => r.need === 'yes' && !r.s.optional), done = must.filter((r) => r.done).length, not = rows.filter((r) => r.need === 'no');
+  return <section aria-label="How to register"><div className="mb-1 flex flex-wrap items-baseline justify-between gap-2"><h2>How to register</h2><span className="text-sm">{done} of {must.length} required done</span></div><p className="mb-3 text-sm">Click an agency to see what to register. Then click one to see how to do it.</p>
+    {ORDER.map((a) => { const xs = rows.filter((r) => r.need !== 'no' && r.s.k === a), I = a === 'all' ? KeyRound : AGENCY[a].icon, need = xs.filter((r) => r.need === 'yes' && !r.s.optional), ok = need.filter((r) => r.done).length, key = `${id}|${a}`; if (!xs.length) return null; if (k === a) opened.add(key);
+      return <details key={key} open={opened.has(key)} onToggle={(e) => { opened[e.currentTarget.open ? 'add' : 'delete'](key); }} className="group/g mb-3 overflow-hidden rounded-xl border-2 border-teal bg-white"><summary className="flex min-h-18 items-center gap-3.5 px-4 py-3 hover:bg-[#d6edea] group-open/g:bg-[var(--pick)]"><span aria-hidden className="grid size-11 shrink-0 place-items-center rounded-full text-white" style={{ background: a === 'all' ? '#12284c' : AGENCY[a].color }}><I size={22} /></span><span className="min-w-0 flex-1"><h3 className="!text-xl !font-semibold leading-tight">{titleOf(a)}</h3><span className="block text-sm">{need.length ? (ok === need.length ? 'All done' : `${ok} of ${need.length} done`) : 'Only if you need it'}</span></span>{need.length > 0 && ok === need.length && <Check size={22} aria-hidden className="shrink-0 text-teal" />}<ChevronDown size={24} aria-hidden className="shrink-0 group-open/g:rotate-180" /></summary>
+        <ul className="space-y-3 border-t-2 border-teal p-3 sm:p-4">{xs.map((r) => <li key={r.s.id}><a href={`/b/${id}/register?item=${r.s.id}`} className="flex items-center gap-3.5 rounded-xl border-2 border-teal bg-white px-4 py-3 text-ink no-underline hover:bg-[#d6edea] hover:no-underline">{r.done ? <span className="grid size-8 shrink-0 place-items-center rounded-full bg-teal text-white"><Check size={18} aria-label="Done" /></span> : <span aria-hidden className="size-8 shrink-0 rounded-full border-2 border-teal" />}<span className="min-w-0 flex-1"><span className="serif block text-lg font-semibold leading-tight">{r.s.name}</span><span className="block">{r.s.why}</span><span className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm">{(r.need !== 'yes' || r.s.optional) && <strong>{r.s.optional && r.need === 'yes' ? 'Optional' : `Only for: ${r.s.who}`}</strong>}<span className="inline-flex items-center gap-1.5"><CircleDollarSign size={16} aria-hidden className="text-teal" />{r.s.cost}</span>{r.s.time && <span className="inline-flex items-center gap-1.5"><Clock size={16} aria-hidden className="text-teal" />{r.s.time}</span>}</span></span><ChevronRight size={20} aria-hidden className="shrink-0" /></a></li>)}</ul></details>; })}
+    {not.length > 0 && <p className="text-sm text-muted">Not needed for you now: {not.map((r) => r.s.name).join(', ')}.</p>}</section>;
+}
+/** One registration on its own page: cost, time, the website and the steps. */
+export function RegisterPage({ id, item, k }: { id: string; item?: string; k?: string }) {
+  const [err, setErr] = useState(''), rows = rowsFor(id).filter((r) => r.need !== 'no'), xs = ORDER.flatMap((a) => rows.filter((r) => r.s.k === a)), n = xs.findIndex((r) => r.s.id === item), r = xs[n], home = `/b/${id}`, to = (x?: Row) => x && { name: x.s.name, href: `${home}/register?item=${x.s.id}` };
+  if (!r) return <div className="mx-auto max-w-3xl"><RegisterFolds id={id} k={k} /></div>;
+  const s = r.s;
+  return <Detail key={s.id} name={s.name} step={{ id: s.id, key: 'reg', title: s.name, why: s.why, who: s.k === 'all' ? undefined : s.k, other: s.k === 'all' ? 'Washington State' : undefined, ready: s.ready, steps: s.steps, cost: s.cost, time: s.time, link: s.link, src: s.src, optional: r.need !== 'yes' ? `Only for: ${s.who}` : s.optional ? 'Optional' : undefined }} crumbs={[{ name: biz(id)!.name, href: home }, { name: 'How to register', href: `${home}/register?k=${s.k}` }, { name: s.name }]} prev={to(xs[n - 1])} next={to(xs[n + 1])} pos={{ word: 'Registration', n: n + 1, of: xs.length, done: xs.filter((x) => x.done).length }}
+    tools={<><button type="button" className="btn-2 !min-h-12 !px-6" onClick={() => { setErr(''); r.set(!r.done).catch((e: Error) => setErr(e.message)); }}>{r.done ? 'Mark as not done' : 'Mark as done'}</button>{err && <p role="alert" className="basis-full text-sm text-red">{err}</p>}</>}
+    ask={<div className="mt-8"><AskBar key={s.id} of={id} k={`${id}-${s.id}`} about={s.name} ideas={['How do I do this?', 'How long does it take?', 'What if I am late?']} /></div>} />;
+}
 /** Opens the registration guide, for one agency or for all of them. */
 export function RegisterButton({ id, type, k, className = 'btn-2', children }: { id?: string; type?: string; k?: Agency; className?: string; children?: ReactNode }) {
   const [open, setOpen] = useState(false);
+  if (__MINT__ && id) return <a href={`/b/${id}/register${k ? `?k=${k}` : ''}`} className={`${className} !no-underline`} aria-label={k ? `How to register: ${AGENCY[k].name}` : undefined}>{children ?? 'How to register'}</a>;
   return <><button type="button" className={className} aria-haspopup="dialog" aria-label={k ? `How to register: ${AGENCY[k].name}` : undefined} onClick={() => setOpen(true)}>{children ?? 'How to register'}</button>{open && <Guide id={id} type={type} k={k} onClose={() => setOpen(false)} />}</>;
 }
 /** The large entry to the guide. */

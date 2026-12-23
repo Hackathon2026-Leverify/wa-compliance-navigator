@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Lightbulb, Check } from 'lucide-react';
-import { RegisterButton, RegisterCard } from './register';
+import { RegisterButton, RegisterCard, RegisterFolds } from './register';
 import { AGENCY, AgencyBar, AgencyFold, BAR_BTN, agencyOf, AgencyIcon, AgencyTag, Path, Ring, Site, Year } from './graphics';
 import { activity } from '@shared/knowledge/activities';
 import { TIPS } from '@shared/knowledge/plain';
@@ -51,8 +51,8 @@ export function Deadlines({ id, max = 4 }: { id: string; max?: number }) {
 }
 /** Deadlines under their agencies. Each agency opens on a click, and each deadline leads to how to file it. */
 function Folds({ id, v, tasks, next }: { id: string; v: View; tasks: Task[]; next?: boolean }) {
-  return <div>{[...agenciesFor(id), null].map((k) => { const all = tasks.filter((t) => (t.requirement ? agencyOf(t.requirement.authority.code) : null) === k), seen = new Set<string>(), ts = next ? all.filter((t) => { const c = t.requirement?.code ?? t.id; return !seen.has(c) && Boolean(seen.add(c)); }) : all; if (!ts.length) return null;
-    return <AgencyFold key={k ?? 'own'} k={k} count={ts.length} next={ts.find((t) => t.due_date >= v.today && t.status === 'open')?.due_date} tools={k && <><RegisterButton id={id} k={k} className="btn-2" /><a href={AGENCY[k].site} target="_blank" rel="noopener noreferrer" className="btn-2">Open website</a><a href={`/b/${id}/${k}`} className="btn-2">All about {AGENCY[k].short}</a></>}><ul className="divide-y divide-line">{ts.map((t) => <Deadline key={t.id} id={id} t={t} v={v} plain />)}</ul></AgencyFold>; })}</div>;
+  return <div>{[...agenciesFor(id), null].map((k) => { const all = tasks.filter((t) => (t.requirement ? agencyOf(t.requirement.authority.code) : null) === k), seen = new Set<string>(), ts = next ? all.filter((t) => { const c = t.requirement?.code ?? t.id; return !seen.has(c) && Boolean(seen.add(c)); }) : all; const wait = next ? v.obligations.filter((o) => ACTIVE.includes(o.result) && agencyOf(o.requirement.authority.code) === k && o.deadline_missing.some((f) => !['last_hire_date', 'business_start'].includes(f)) && !all.some((t) => t.requirement?.code === o.requirement.code)) : []; if (!ts.length && !wait.length) return null;
+    return <AgencyFold key={k ?? 'own'} k={k} count={ts.length + wait.length} next={ts.find((t) => t.due_date >= v.today && t.status === 'open')?.due_date} tools={k && <><RegisterButton id={id} k={k} className="btn-2" /><a href={AGENCY[k].site} target="_blank" rel="noopener noreferrer" className="btn-2">Open website</a><a href={`/b/${id}/${k}`} className="btn-2">All about {AGENCY[k].short}</a></>}><ul className="divide-y divide-line">{ts.map((t) => <Deadline key={t.id} id={id} t={t} v={v} plain />)}{wait.map((o) => <li key={o.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3"><span className="min-w-40 flex-1 leading-snug"><a href={how(id, o.requirement.code)} className="font-semibold">{o.requirement.name}</a><span className="block text-sm">Tell us your schedule to see the dates.</span></span><a href={how(id, o.requirement.code)} className="btn-2 !min-h-9 !px-3">Add it</a></li>)}</ul></AgencyFold>; })}</div>;
 }
 /** The next date of every return, sorted under the agency it belongs to. */
 function ByAgency({ id, v }: { id: string; v: View }) {
@@ -106,26 +106,24 @@ export function GuidesPage({ id }: { id: string }) {
   return <><H title="How to file">Choose one for the steps.</H>{agenciesFor(id).map((k) => { const xs = on.filter((o) => agencyOf(o.requirement.authority.code) === k); return xs.length > 0 && <section key={k} className="mb-6"><h2 className="mb-2 flex items-center gap-2"><AgencyIcon k={k} size={30} />{AGENCY[k].name}</h2><ul className="panel divide-y divide-line">{xs.map((o) => <Item key={o.id} id={id} o={o} />)}</ul></section>; })}<p className="text-sm"><a href={`/b/${id}/knowledge`}>Look up tax rates and IRS forms</a></p></>;
 }
 /** Settings we filled in for the owner. The ones that decide how often to file are always visible. */
-function Settings({ id, v }: { id: string; v: View }) {
+export function Settings({ id, v }: { id: string; v: View }) {
   const used = assumed(id), key = ['dor_filing_frequency', 'irs_deposit_schedule'], need = [...new Set(v.obligations.filter((o) => ACTIVE.includes(o.result)).flatMap((o) => o.deadline_missing))].filter((f) => !['last_hire_date', 'business_start'].includes(f)), top = [...new Set([...key.filter((f) => f in used), ...need])], rest = Object.keys(used).filter((f) => !key.includes(f)), [err, setErr] = useState('');
   if (!top.length && !rest.length) return null;
-  return <section aria-label="Check your schedule" className="rounded-lg border border-[#ecd3a4] bg-amber-wash px-4 py-3"><h2 className="!text-base">{top.length ? 'Check your schedule' : 'Usual settings used'}</h2><p className="text-sm">{need.length ? 'Choose one to get the missing dates.' : 'We used the usual settings for a business like yours. Change any that are wrong.'}</p>
+  return <section aria-label="Check your schedule" className={__MINT__ ? 'panel bg-white px-4 py-4' : 'rounded-lg border border-[#ecd3a4] bg-amber-wash px-4 py-3'}><h2 className={__MINT__ ? 'mb-1' : '!text-base'}>{__MINT__ ? 'How often you file' : top.length ? 'Check your schedule' : 'Usual settings used'}</h2><p className="text-sm">{need.length ? 'Choose one to get the missing dates.' : 'We used the usual settings for a business like yours. Change any that are wrong.'}</p>
     {top.length > 0 && <Answers id={id} facts={top} short />}{rest.length > 0 && <details className="border-t border-line py-2"><summary className="text-sm font-semibold text-navy">{rest.length} other usual {rest.length === 1 ? 'setting' : 'settings'}</summary><Answers id={id} facts={rest} short /></details>}
     {Object.keys(used).length > 0 && <button type="button" className="btn-2 mt-1" onClick={() => void setFact(id, used).then((r) => setErr(r.error ?? ''))}>These are right</button>}{err && <p role="alert" className="mt-2 text-sm text-red">{err}</p>}</section>;
 }
 /** The dashboard: what is next, the year ahead, who you deal with, and what to get. */
 export function HomePage({ id }: { id: string }) {
   const v = compute(id), open = v.tasks.filter((t) => t.status === 'open'), late = open.filter((t) => t.due_date < v.today).length, next = open.find((t) => t.due_date >= v.today), act = activity(biz(id)!.profile.sub_industry), permits = v.obligations.filter((o) => isPermit(o) && ACTIVE.includes(o.result)), n = next ? daysUntil(next.due_date, v.today) : 0;
-  return <div className="@container space-y-7"><div className="grid items-start gap-4 @md:grid-cols-[minmax(0,1fr)_minmax(215px,300px)]"><div className="@md:order-2"><Deadlines id={id} /></div>
+  return <div className="@container space-y-9">{__MINT__ && <AskBar key={id} of={id} k={id} ideas={['What is due next?', 'What if I file late?', 'Can I get more time to file?']} />}<div className="grid items-start gap-4 @md:grid-cols-[minmax(0,1fr)_minmax(215px,300px)]"><div className="@md:order-2"><Deadlines id={id} /></div>
       <div className="@md:order-1"><h1 className="break-words">{biz(id)!.name}</h1>{late > 0 && <p className="mt-2 font-semibold text-red">{late} overdue. Start with {late === 1 ? 'it' : 'those'}.</p>}{next && <div className="mt-4 flex flex-col items-center text-center"><Ring days={n} /><p className="mt-2 text-sm text-muted">until your next deadline</p><p className="font-semibold leading-snug text-navy">{next.requirement?.name ?? next.title}</p></div>}</div></div>
-    {__MINT__ && <ScoreCard id={id} />}
-    <RegisterCard id={id} />
-    <Settings id={id} v={v} />
+    {__MINT__ ? <RegisterFolds id={id} /> : <><RegisterCard id={id} /><Settings id={id} v={v} /></>}
     {!act && <a href={`/b/${id}/profile`} className="panel block px-4 py-3 font-semibold">Choose your business type for a better list ›</a>}
-    {__MINT__ && <AskBar key={id} of={id} k={id} ideas={['What is due next?', 'What if I file late?', 'Can I get more time to file?']} />}
     <section><h2 className="mb-2">Your deadlines by agency</h2>{__MINT__ ? <Folds id={id} v={v} tasks={open} next /> : <ByAgency id={id} v={v} />}</section>
     <section><h2 className="mb-2">Your months ahead</h2><Year tasks={v.tasks} today={v.today} base={`/b/${id}/planner`} /></section>
-    {permits.length > 0 && <section><h2 className="mb-2">Permits and licenses</h2><Path href={`/b/${id}/permits`} steps={permits.map((o) => ({ name: SHORT[o.requirement.code] ?? o.requirement.name, done: o.user_status === 'done', optional: o.result === 'optional' }))} /></section>}</div>;
+    {permits.length > 0 && <section><h2 className="mb-2">Permits and licenses</h2><Path href={`/b/${id}/permits`} steps={permits.map((o) => ({ name: SHORT[o.requirement.code] ?? o.requirement.name, done: o.user_status === 'done', optional: o.result === 'optional' }))} /></section>}
+    {__MINT__ && <ScoreCard id={id} />}</div>;
 }
 const SHORT: Record<string, string> = { 'wa.sos.formation': 'Company formation', 'wa.sos.initial_report': 'Initial report', 'wa.sos.foreign': 'Out-of-state registration', 'fed.ein': 'EIN', 'wa.dor.business_license': 'Business license', 'wa.dor.employer_accounts': 'Employer accounts', 'wa.dor.reseller_permit': 'Reseller permit', 'wa.lni.contractor': 'Contractor registration', 'wa.dor.trade_name': 'Trade name', 'fed.2553': 'S corporation election' };
 
