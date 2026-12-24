@@ -1,0 +1,15 @@
+/** Two drawings of one shop: a plan with walls and a door, and the finished shop, open. For decoration only. */
+export function Shop({ open }: { open: boolean }) {
+  const ink = '#151d42', blue = '#23418f', pale = '#dde5f4', sun = '#ffc53d', glow = '#ffe9ad', line = { stroke: ink, strokeWidth: 4, strokeLinejoin: 'round' as const }, dash = { fill: 'none', stroke: '#6b7cb0', strokeWidth: 3, strokeDasharray: '8 8', strokeLinejoin: 'round' as const };
+  return <svg viewBox="0 40 560 360" aria-hidden className="block h-auto w-full">
+    <path d="M0 388H560" stroke={ink} strokeWidth="4" strokeLinecap="round" /><rect x="70" y="92" width="420" height="295" fill="#fff" {...line} /><rect x="56" y="66" width="448" height="28" rx="3" fill={blue} {...line} /><rect x="72" y="352" width="416" height="33" fill={pale} /><rect x="104" y="222" width="200" height="122" fill={open ? glow : '#eef2fa'} {...line} /><path d="M204 222V344" {...line} />
+    {open ? <><rect x="140" y="106" width="280" height="52" rx="6" fill={ink} /><text x="280" y="142" textAnchor="middle" fill="#fff" fontSize="27" fontWeight="600">Open</text>
+      <path d="M154 224v22M254 224v22" stroke={ink} strokeWidth="3" /><path d="M138 262q0-16 16-16t16 16zM238 262q0-16 16-16t16 16z" fill={blue} /><path d="M106 342v-16h196v16z" fill="#8a5a2b" /><path d="M128 326q0-14 14-14t14 14zM176 326v-18h16v18z" fill="#fff" stroke={ink} strokeWidth="2.5" />
+      <path d="M84 176H476l20 36H64z" fill="#fff" {...line} /><path d="M84 176h49l-9 36H64zM182 176h49l1 36h-54zM280 176h49l11 36h-54zM378 176h49l21 36h-54z" fill={sun} stroke={ink} strokeWidth="3" strokeLinejoin="round" />
+      <rect x="346" y="214" width="100" height="172" fill={glow} {...line} /><path d="M348 214l-28 12v172l28-12z" fill={blue} stroke={ink} strokeWidth="3.5" strokeLinejoin="round" />
+      <path d="M374 386v-82q0-20 22-20t22 20v82z" fill={ink} /><path d="M383 386v-74h26v74z" fill="#fff" /><circle cx="396" cy="264" r="17" fill="#b97a50" /><path d="M379 261q0-18 17-18t17 18z" fill="#fff" stroke={ink} strokeWidth="2.5" />
+      <circle cx="254" cy="290" r="14" fill="#e0a982" /><path d="M240 288q0-14 14-14t14 14z" fill={ink} /><path d="M230 326q0-20 24-20t24 20z" fill={blue} />
+      <path d="M22 386l6-40h28l6 40z" fill={blue} stroke={ink} strokeWidth="3.5" strokeLinejoin="round" /><path d="M42 346q-22-16-18-46 18 12 18 46 0-34 18-50 6 32-18 50" fill="#3f9b78" stroke={ink} strokeWidth="3" strokeLinejoin="round" /></>
+      : <><rect x="140" y="106" width="280" height="52" rx="6" {...dash} /><path d="M84 176H476l20 36H64z" {...dash} /><rect x="346" y="214" width="100" height="172" fill={blue} {...line} /><rect x="362" y="230" width="68" height="88" fill="#eef2fa" stroke={ink} strokeWidth="3" /><circle cx="433" cy="336" r="5" fill={sun} />
+        <path d="M512 388l22-116 22 116M519 352h30M526 314h16" fill="none" stroke={ink} strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" /><path d="M518 268h32" stroke={sun} strokeWidth="9" strokeLinecap="round" /></>}</svg>;
+}

@@ -1,12 +1,9 @@
 @import 'tailwindcss';
 @source ".";
-@font-face { font-family: 'Fraunces Variable'; font-weight: 100 900; font-display: swap; src: url(fraunces.woff2) format('woff2'); }
-@font-face { font-family: 'Poppins'; font-weight: 400; font-display: swap; src: url(poppins-400.woff2) format('woff2'); }
-@font-face { font-family: 'Poppins'; font-weight: 500; font-display: swap; src: url(poppins-500.woff2) format('woff2'); }
-@font-face { font-family: 'Public Sans Variable'; font-weight: 100 900; font-display: swap; src: url(public-sans.woff2) format('woff2'); }
+@font-face { font-family: 'Lexend Variable'; font-weight: 100 900; font-display: swap; src: url(lexend.woff2) format('woff2'); }
 :root { color-scheme: light; }
 @theme {
-  --font-sans: 'Public Sans Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Lexend Variable', ui-sans-serif, system-ui, sans-serif;
   --color-navy: #12284c; --color-navy-deep: #0b1b36; --color-navy-soft: #33496f; --color-teal: #0b7a75; --color-teal-deep: #075e5a; --color-teal-wash: #e3f3f1;
   --color-paper: #f5f7f9; --color-line: #d8dfe7; --color-ink: #16233a; --color-muted: #56657c;
   --color-amber: #8a5300; --color-amber-wash: #fdf1dc; --color-red: #a8261c; --color-red-wash: #fdeae7;

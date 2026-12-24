@@ -28,7 +28,7 @@ Tests: `npm test` (rules and API), `npm run test:e2e` (browser, after `npx playw
 ## Netlify
 Connect the repository. `netlify.toml` sets the build command (`npm run build:site`) and the folder (`dist/site`), so leave those boxes in Netlify alone. No keys are needed.
 
-This version is pages only: no sign-in, and each visitor's data stays in their own browser. Questions to Claude are off, because a plain file host has nowhere safe to keep the API key. For sign-in, a shared database and Claude, use Google Cloud below.
+This version is pages only: no sign-in, and each visitor's data stays in their own browser. Questions to Claude are off, because a plain file host has nowhere safe to keep the API key. The search box finds steps in the visitor's own plan and opens a Google search limited to irs.gov and wa.gov. For sign-in, a shared database and Claude, use Google Cloud below.
 
 ## Put it online on Google Cloud
 1. **Google Cloud.** In Cloud Shell, from this folder (creates resources in a billed project, and asks first):

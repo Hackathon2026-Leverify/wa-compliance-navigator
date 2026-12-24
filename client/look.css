@@ -1,45 +1,55 @@
-/* A second look for the same screens: serif headings, cards with a hard shadow and round buttons, in the app's own sea green and navy. */
+/* The look: white header, blue for every action, yellow for "do this now", one easy-to-read font, thin quiet lines. Colors keep their old names (teal is the main color, navy the ink), so screens need no changes. */
 @layer base {
-  :root { --mint: #d9f0ed; --pick: #bfe4e0; --edge: #0b7a75; --ink: #12284c; --hard: 7px 7px 0 0 #8fc9c4; }
-  body { background: #fdfefe; font-size: 16px; }
-  h1, h2, h3, .serif { font-family: 'Fraunces Variable', Georgia, serif; font-weight: 500; letter-spacing: 0; }
-  h1 { font-size: 2.35rem; line-height: 1.12; } h2 { font-size: 1.55rem; line-height: 1.2; } h3 { font-size: 1.2rem; }
-  :focus-visible { outline-color: #2aa39c; }
-  input:not([type=checkbox],[type=radio],[type=file]), select, textarea { border: 1.5px solid #6f8a93; border-radius: 12px; }
+  :root { --font-sans: 'Lexend Variable', ui-sans-serif, system-ui, sans-serif;
+    --color-teal: #23418f; --color-teal-deep: #182f6e; --color-teal-wash: #eef2fa; --color-navy: #151d42; --color-navy-deep: #0e1430; --color-navy-soft: #3a4470; --color-ink: #1c2447; --color-muted: #555e82; --color-line: #dbe2ef; --color-paper: #f6f8fc;
+    --mint: #eef2fa; --pick: #e0e8f6; --edge: #ccd6ea; --ink: #151d42; --next: #ffe9ad; --sun: #ffc53d; }
+  body { background: #f6f8fc; font-size: 16px; line-height: 1.6; }
+  h1, h2, h3, .serif { font-weight: 600; letter-spacing: -.012em; }
+  h1 { font-size: 2.2rem; line-height: 1.16; } h2 { font-size: 1.42rem; line-height: 1.28; } h3 { font-size: 1.12rem; }
+  :focus-visible { outline-color: #f0a800; }
+  input:not([type=checkbox],[type=radio],[type=file]), select, textarea { border: 1.5px solid #7f8ab3; border-radius: 10px; }
+  input[type=checkbox], input[type=radio], progress { accent-color: #23418f; }
 }
 @layer components {
-  .btn, .btn-2, .btn-x { font-family: 'Poppins', sans-serif; border-radius: 999px; padding-inline: 1.15rem; font-weight: 500; }
-  .btn { background: #0b7a75; color: #fff; box-shadow: 3px 4px 8px rgb(7 94 90 / .3); } .btn:hover { background: #075e5a; }
-  .btn-2 { background: #fff; border: 1.5px solid #0b7a75; color: #075e5a; } .btn-2:hover { background: #0b7a75; color: #fff; }
-  .panel { border: 2px solid var(--edge); border-radius: 14px; }
+  .btn, .btn-2, .btn-x { border-radius: 10px; padding-inline: 1.1rem; font-weight: 600; }
+  .btn-2 { background: #fff; border: 1.5px solid #23418f; color: #182f6e; } .btn-2:hover { background: #eef2fa; border-color: #182f6e; }
+  .panel { border-color: var(--edge); border-radius: 14px; }
 }
-.glow { background: radial-gradient(34rem 26rem at 8% 18%, #bfe4e0 0%, #bfe4e033 55%, transparent 72%), radial-gradient(34rem 28rem at 66% 100%, #bfe4e0 0%, #bfe4e033 52%, transparent 70%), #fdfefe; }
-.glow-top { background: radial-gradient(30rem 20rem at 0% 0, #bfe4e0 0%, #bfe4e033 50%, transparent 72%), radial-gradient(28rem 16rem at 92% 0, #d9f0ed 0%, transparent 70%), #fdfefe; }
-.mint-card { background: var(--mint); border: 2.5px solid var(--edge); border-radius: 16px; box-shadow: var(--hard); transition: transform .15s, box-shadow .15s; }
-button.mint-card:hover { transform: translate(-2px, -2px); box-shadow: 10px 10px 0 0 #8fc9c4; }
-.mint-card .frame { border: 2px solid #ffffff; border-radius: 12px; box-shadow: 3px 3px 0 0 #a3d5d0; }
-/* agency and section bars turn mint; the agency's own color stays in its round icon */
-[data-bar] { background: var(--mint) !important; border-bottom: 2px solid var(--edge); color: var(--ink) !important; font-size: 1.1rem; }
+/* thin lines instead of heavy ones */
+main .border-2.border-teal:not([aria-pressed=true]):not([aria-current]) { border-width: 1px; border-color: var(--edge); }
+main .border-teal.border-b-2 { border-bottom-width: 1px; border-color: var(--edge); } main .border-teal.border-t-2 { border-top-width: 1px; border-color: var(--edge); }
+main a.border-teal:hover, main details.border-teal:hover { border-color: #23418f; }
+/* the header */
+header.bg-navy { background: #fff; color: var(--ink); border-bottom: 1px solid var(--color-line); }
+header.bg-navy :is(.text-white, .text-\[\#a9bad4\], .text-\[\#a9e4df\]):not(.bg-teal, .btn) { color: var(--ink); }
+header.bg-navy nav a[aria-current=page] { color: #182f6e; text-decoration-color: var(--sun); }
+header.bg-navy .border-white\/25 { border-color: var(--color-line); }
+.glow, .glow-top { background: #f6f8fc; }
+/* the two choices on the first page */
+.mint-card { overflow: hidden; background: #fff; border: 1px solid var(--edge); border-radius: 18px; transition: border-color .15s, box-shadow .15s; }
+button.mint-card:hover { border-color: #23418f; box-shadow: 0 14px 34px -16px rgb(24 47 110 / .5); }
+/* agency and section bars: a pale strip; the agency's own color stays in its round icon */
+[data-bar] { background: var(--mint) !important; border-bottom: 1px solid var(--edge); color: var(--ink) !important; font-size: 1.05rem; }
 [data-bar] .text-white { color: var(--ink) !important; }
 [data-bar] > svg:first-child { box-sizing: content-box; width: 20px; height: 20px; padding: 8px; border-radius: 999px; background: var(--c); color: #fff !important; }
-[data-bar] a, [data-bar] button { font-family: 'Poppins', sans-serif; font-weight: 500; border-radius: 999px; border: 1.5px solid var(--edge); font-size: .84rem; }
+[data-bar] a, [data-bar] button { font-weight: 600; border-radius: 10px; border: 1.5px solid #23418f; font-size: .88rem; }
 [data-bar] a:not([target]) { border: 0; }
-[data-bar] .font-bold { font-family: 'Fraunces Variable', Georgia, serif; font-weight: 600; font-size: 1.22rem; }
-[data-month] { border: 2px solid var(--edge) !important; border-radius: 14px !important; padding: .85rem !important; box-shadow: 4px 4px 0 0 #8fc9c4; } [data-month]:hover { background: #e3f3f1; } [data-month=on] { background: var(--mint); }
-[data-month] .font-bold.text-navy:first-child:not(.text-3xl) { font-family: 'Fraunces Variable', Georgia, serif; font-weight: 600; font-size: 1.1rem; }
-@container (min-width: 0) { ol:has(> li > [data-month]) { gap: .9rem; } }
-[data-card] { border: 2px solid var(--edge) !important; border-radius: 14px !important; box-shadow: 5px 5px 0 0 #8fc9c4; }
-[data-tag] { border-radius: 999px !important; padding-inline: .55rem !important; }
-dialog { border: 2.5px solid var(--edge); border-radius: 20px !important; } dialog::backdrop { background: rgb(20 40 37 / .6); }
-dialog h2 { font-size: 1.6rem !important; }
-@media (max-width: 480px) { h1 { font-size: 1.9rem; } }
+[data-bar] .font-bold { font-weight: 600; font-size: 1.15rem; }
+[data-month] { border: 1px solid var(--edge) !important; border-radius: 14px !important; padding: .95rem !important; } [data-month]:hover { border-color: #23418f !important; background: #fbfcff; } [data-month=on] { border-color: #23418f !important; background: var(--mint); }
+[data-month] .font-bold.text-navy:first-child:not(.text-3xl) { font-weight: 600; font-size: 1.02rem; }
+@container (min-width: 0) { ol:has(> li > [data-month]) { gap: .8rem; } }
+[data-card] { border: 1px solid var(--edge) !important; border-radius: 14px !important; }
+[data-tag] { border-radius: 999px !important; padding-inline: .6rem !important; font-weight: 600; }
+dialog { border: 0; border-radius: 18px !important; box-shadow: 0 30px 80px -20px rgb(14 20 48 / .55); } dialog::backdrop { background: rgb(14 20 48 / .55); }
+dialog h2 { font-size: 1.42rem !important; }
+@media (max-width: 480px) { h1 { font-size: 1.75rem; } }
 
-/* the choices in the Start window, the company types and the How to register card */
-[aria-label="Kind of business"] button, [aria-label="Company type"] button { border: 2px solid var(--edge) !important; border-radius: 14px; box-shadow: 4px 4px 0 0 #8fc9c4; }
-[aria-label="Kind of business"] button { background: var(--mint) !important; font-family: 'Fraunces Variable', Georgia, serif; font-weight: 500; font-size: 1.12rem; } [aria-label="Kind of business"] button svg { color: var(--ink); }
-[aria-label="Kind of business"] button:hover, [aria-label="Company type"] button:hover { background: #d6edea !important; }
-main button.border-teal:not([aria-pressed]) { border: 2px solid var(--edge); border-radius: 14px; background: var(--mint); box-shadow: 5px 5px 0 0 #8fc9c4; } main button.border-teal .text-muted { color: var(--ink); }
+/* the choices in the Start window and the company types */
+[aria-label="Kind of business"] button, [aria-label="Company type"] button { border: 1px solid var(--edge) !important; border-radius: 12px; }
+[aria-label="Kind of business"] button { background: #fff !important; font-weight: 500; font-size: 1.05rem; } [aria-label="Kind of business"] button svg { color: #23418f; }
+[aria-label="Kind of business"] button:hover, [aria-label="Company type"] button:hover { border-color: #23418f !important; background: var(--mint) !important; }
+main button.border-teal:not([aria-pressed]) { border-radius: 14px; background: #fff; } main button.border-teal .text-muted { color: var(--ink); }
 
 /* compliance bars move when something is ticked */
 .score-h { transition: height .5s ease-out; } .score-w { transition: width .5s ease-out; }
-@media (prefers-reduced-motion: reduce) { .score-h, .score-w { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .score-h, .score-w, .mint-card { transition: none; } }

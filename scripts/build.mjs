@@ -8,7 +8,6 @@ await Promise.all([
   !site && build({ entryPoints: ['server/index.ts'], bundle: true, packages: 'external', platform: 'node', format: 'esm', target: 'node22', outfile: 'dist/server.js', sourcemap: true }),
 ]);
 const css = readFileSync('client/styles.css', 'utf8') + readFileSync('client/look.css', 'utf8'); writeFileSync(`${out}/app.css`, (await postcss([tailwind({ optimize: true })]).process(css, { from: 'client/styles.css', to: `${out}/app.css` })).css);
-copyFileSync('node_modules/@fontsource-variable/public-sans/files/public-sans-latin-wght-normal.woff2', `${out}/public-sans.woff2`);
-for (const [from, to] of [['@fontsource-variable/fraunces/files/fraunces-latin-wght-normal', 'fraunces'], ['@fontsource/poppins/files/poppins-latin-400-normal', 'poppins-400'], ['@fontsource/poppins/files/poppins-latin-500-normal', 'poppins-500']]) copyFileSync(`node_modules/${from}.woff2`, `${out}/${to}.woff2`);
+copyFileSync('node_modules/@fontsource-variable/lexend/files/lexend-latin-wght-normal.woff2', `${out}/lexend.woff2`);
 for (const f of ['index.html', 'icon.svg']) copyFileSync(`client/${f}`, `${out}/${f}`);
 console.log(`Built ${site ? out : 'dist'}`);
