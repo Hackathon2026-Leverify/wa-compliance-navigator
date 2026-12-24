@@ -2,6 +2,7 @@ import { useRef, useState, type ReactNode } from 'react';
 import { Baby, Building2, CalendarDays, Check, ChevronDown, ChevronRight, CircleDollarSign, Clock, ExternalLink, FileText, HardHat, Laptop, Lightbulb, Pill, Scissors, ShieldCheck, ShieldX, ShoppingCart, Sparkles, Store, Truck, User, Users, Utensils, type LucideIcon } from 'lucide-react';
 import { activity, DOR_ACTIVITIES, OTHER_ACTIVITIES } from '@shared/knowledge/activities';
 import { KINDS, kindOf, type Kind } from '@shared/knowledge/kinds';
+import { FILING } from '@shared/knowledge/filing';
 import { GUIDES, guideKey } from '@shared/knowledge/guides';
 import { sources } from '@shared/knowledge/sources';
 import { START, type StartType, type TaxChoice } from '@shared/knowledge/start';
@@ -105,8 +106,8 @@ export function StartPage(q: Pick) {
       const flat = i === 0 ? phases.flatMap((p) => p.steps.map((x) => ({ name: x.title, href: at('1', String(p.n), x.id), id: x.id }))) : i === 1 ? taxes.map((x) => ({ name: x.name, href: at('2', undefined, x.code), id: x.code })) : (Object.keys(AGENCY) as Agency[]).flatMap((a) => returns.filter((x) => x.k === a).map((x) => ({ name: x.name, href: at('3', a, x.c), id: x.c }))), n = flat.findIndex((x) => x.id === q.s), near = { prev: flat[n - 1], next: flat[n + 1] };
       const step = i === 0 ? all.find((x) => x.id === q.s) : undefined, duty = i === 1 ? taxes.find((x) => x.code === q.s) : undefined, ret = i === 2 ? returns.find((x) => x.c === q.s) : undefined, ph = phases.find((p) => p.steps.some((x) => x.id === q.s));
       if (step) return <><Detail key={step.id} name={step.title} step={step} {...near} pos={{ word: 'Step', n: n + 1, of: flat.length, done }} tools={<button type="button" className="btn-2 !min-h-12 !px-6" onClick={() => mark(step, !isDone(step))}>{isDone(step) ? 'Mark as not done' : 'Mark as done'}</button>} crumbs={[up, head, { name: ph!.title, href: at('1', String(ph!.n)) }, { name: step.title }]} ask={stuck(step.title, step.id)} guide={GUIDES[guideKey(step.id, t === 'corp') ?? '']}>{step.choices ? <Choices xs={step.choices} value={tax} on={(c) => void save({ [`${t}-tax`]: [c] })} /> : undefined}</Detail>{err && <p role="alert" className="mx-auto mt-3 max-w-3xl text-sm text-red">{err}</p>}</>;
-      if (duty) return <Detail key={duty.code} name={duty.name} intro={duty.what} code={duty.code} {...near} pos={{ word: 'Tax', n: n + 1, of: flat.length }} crumbs={[up, head, { name: duty.name }]} ask={stuck(duty.name, duty.code)} />;
-      if (ret) return <Detail key={ret.c} name={ret.name} code={ret.c} when={ret.when} dates={dates.filter((d) => d.requirement?.code === ret.c && d.due_date >= today()).slice(0, 4).map((d) => d.due_date)} {...near} pos={{ word: 'Return', n: n + 1, of: flat.length }} crumbs={[up, head, { name: AGENCY[ret.k].name, href: at('3', ret.k) }, { name: ret.name }]} ask={stuck(ret.name, ret.c)} />;
+      if (duty) return <Detail key={duty.code} name={duty.name} intro={duty.what} code={duty.code} {...near} pos={{ word: 'Tax', n: n + 1, of: flat.length }} crumbs={[up, head, { name: duty.name }]} ask={stuck(duty.name, duty.code)} guide={FILING[duty.code]} />;
+      if (ret) return <Detail key={ret.c} name={ret.name} code={ret.c} when={ret.when} dates={dates.filter((d) => d.requirement?.code === ret.c && d.due_date >= today()).slice(0, 4).map((d) => d.due_date)} {...near} pos={{ word: 'Return', n: n + 1, of: flat.length }} crumbs={[up, head, { name: AGENCY[ret.k].name, href: at('3', ret.k) }, { name: ret.name }]} ask={stuck(ret.name, ret.c)} guide={FILING[ret.c]} />;
     }
   }
   const later = returns.filter((x) => !dates.some((d) => d.requirement?.code === x.c)), first = all.find((x) => !isDone(x) && !x.optional), firstIn = first && phases.find((p) => p.steps.includes(first));
