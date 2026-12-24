@@ -5,7 +5,7 @@ import { kindOf } from '@shared/knowledge/kinds';
 import { FACT_LABELS } from '@shared/engine/facts';
 import { saveBusiness, setFact } from './actions';
 import { go } from './route';
-import { biz, saveStart, startNote } from './store';
+import { biz, startNote } from './store';
 
 const BASES: [string, string, string, LucideIcon][] = [['sole', 'Sole proprietor', 'Just you', User], ['llc', 'LLC', 'One or more owners', ShieldCheck], ['gp', 'Partnership', 'Two or more owners', Users], ['corp', 'Corporation', 'Has shares', Building2]];
 /** Eight saved types, asked as three small questions. */
@@ -43,7 +43,7 @@ export function QuickSetup({ id, begin, tax: picked, kind: idea, staff: hire, pl
       ...(same && id ? {} : { ...what, industry_code: CONTRACTOR.includes(kind) ? 'construction' : MAYBE_CONTRACTOR.includes(kind) ? null : goods ? 'ecommerce' : 'other' }),
       registrations: reg === (lic === 'yes') && lic ? p.registrations : [...p.registrations.filter((r: any) => !set.some((x) => x.code === r.code)), ...set],
       tax: { ...p.tax, federal_tax_class: tax, s_election_filed: tax === 's_corp' ? true : p.tax.s_election_filed === true ? null : p.tax.s_election_filed ?? null, ...(n ? {} : { irs_deposit_schedule: null, irs_payroll_form: null, futa_over_500: null }) } };
-    const r = await saveBusiness(plan && idea2?.pay !== undefined ? { ...next, uses_contractors: Number(idea2.pay) > 0, max_contractor_payment: Number(idea2.pay) } : next, id); setBusy(false); if (r.error) setErr(r.error); else { if (__MINT__ && plan) void saveStart({ ...startNote(), type: null }).catch(() => undefined); go(`/b/${r.id}`); }
+    const r = await saveBusiness(plan && idea2?.pay !== undefined ? { ...next, uses_contractors: Number(idea2.pay) > 0, max_contractor_payment: Number(idea2.pay) } : next, id); setBusy(false); if (r.error) setErr(r.error); else go(`/b/${r.id}`);
   }
   const note = 'mt-1 block text-xs text-muted';
   return <form onSubmit={submit} noValidate className="space-y-4">

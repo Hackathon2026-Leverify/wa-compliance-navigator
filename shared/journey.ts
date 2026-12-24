@@ -1,6 +1,7 @@
 // The plan for a business that is not open yet: its steps, its returns and its dates. No screens here, so a server can use it too.
 import { activity } from './knowledge/activities';
 import { kindOf, PERMITS, type Kind } from './knowledge/kinds';
+import { GUIDES, guideKey, guideText } from './knowledge/guides';
 import { SIGNUPS } from './knowledge/register';
 import { sources } from './knowledge/sources';
 import { START, type StartType, type TaxChoice } from './knowledge/start';
@@ -68,6 +69,6 @@ export interface Case { v: { today: string; obligations: Obligation[]; tasks: Ta
 export function planFor(q: Pick, done: Record<string, string[]>) {
   const { t, k } = read(q); if (!t || !k) return null;
   const count = Number(q.staff ?? 0) || 0, staff = count > 0, began = q.began ?? today(), many = q.many === '1', tax = (done[`${t}-tax`]?.[0] ?? (t === 'corp' ? 'c' : 'std')) as TaxChoice['key'], phases = phasesFor(k, t, staff), r = returnsFor(k, t, count, many, tax, began, q.sales ? Number(q.sales) : null, q.pay === undefined ? undefined : Number(q.pay));
-  let n = 0; const basis = (): Case => ({ ...r.basis(), steps: phases.flatMap((p) => p.steps.map((x) => ({ step: ++n, group: p.title, name: x.title, why: x.why, how: x.steps, cost: x.cost, time: x.time, done: (done[x.key] ?? []).includes(x.id), pages: [...(x.link ? [{ name: x.link[0], url: x.link[1] }] : []), ...x.src.map((y) => ({ name: sources[y].title, url: sources[y].url }))] }))) });
+  let n = 0; const basis = (): Case => ({ ...r.basis(), steps: phases.flatMap((p) => p.steps.map((x) => ({ step: ++n, group: p.title, name: x.title, why: x.why, how: ((g) => (g ? guideText(GUIDES[g]) : x.steps))(guideKey(x.id, t === 'corp')), cost: x.cost, time: x.time, done: (done[x.key] ?? []).includes(x.id), pages: [...(x.link ? [{ name: x.link[0], url: x.link[1] }] : []), ...x.src.map((y) => ({ name: sources[y].title, url: sources[y].url }))] }))) });
   return { t, k, count, staff, began, many, tax, phases, returns: r.list, dates: r.dates, basis };
 }

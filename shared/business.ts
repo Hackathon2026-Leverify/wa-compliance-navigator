@@ -1,3 +1,4 @@
+import { GUIDES } from './knowledge/guides';
 import { z } from 'zod';
 import type { ProfileRows } from './engine/facts';
 import { profileInput } from './profile';
@@ -27,6 +28,6 @@ export const bizInput = z.object({
   done: z.record(key, z.object({ done: z.boolean(), issued_on: day.nullable(), expires_on: day.nullable() })), chat: z.array(chatMsg).max(24),
 });
 export const startInput = z.object({ type: text(1000).nullable(), done: z.record(key, z.array(text(60)).max(100)) });
-export const askInput = z.object({ question: z.string().trim().min(1).max(2000), live: z.boolean(), short: z.boolean().default(false) });
+export const askInput = z.object({ question: z.string().trim().min(1).max(2000), live: z.boolean(), short: z.boolean().default(false), topic: z.enum(Object.keys(GUIDES) as [string, ...string[]]).optional() });
 /** The answers on the plan page. Everything else about the plan is worked out again on the server. */
 export const planInput = z.object({ type: text(10), kind: text(200), staff: z.string().regex(/^\d{0,6}$/).optional(), many: text(1).optional(), began: day.optional(), sales: z.string().regex(/^\d{0,13}(\.\d+)?$/).optional(), pay: z.string().regex(/^\d{0,13}(\.\d+)?$/).optional() });

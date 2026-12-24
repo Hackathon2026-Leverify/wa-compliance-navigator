@@ -8,8 +8,8 @@ export const canSearch = async () => me()?.assistant === 'search';
 type Answer = Omit<ChatMsg, 'id' | 'role' | 'at'>;
 type Line = { stage: string } | { text: string } | { answer: Answer } | { error: string };
 /** Asks the server about a saved business, by its id, or about a plan. The server reads the saved conversation itself. It holds the key and builds the prompt. The reply arrives one JSON line at a time. */
-export async function ask(of: string | Pick, _past: ChatMsg[], question: string, opts: { live: boolean; /** A few lines instead of a full answer. */ short?: boolean; signal: AbortSignal; onStage: (s: string) => void; onText: (t: string) => void }): Promise<Answer> {
-  const r = await send(typeof of === 'string' ? `/businesses/${of}/ask` : '/start/ask', { method: 'POST', body: { question, live: opts.live, short: opts.short ?? false, ...(typeof of === 'string' ? {} : { plan: of }) }, signal: opts.signal });
+export async function ask(of: string | Pick, _past: ChatMsg[], question: string, opts: { live: boolean; /** A few lines instead of a full answer. */ short?: boolean; /** The guide the question is about. */ topic?: string; signal: AbortSignal; onStage: (s: string) => void; onText: (t: string) => void }): Promise<Answer> {
+  const r = await send(typeof of === 'string' ? `/businesses/${of}/ask` : '/start/ask', { method: 'POST', body: { question, live: opts.live, short: opts.short ?? false, topic: opts.topic, ...(typeof of === 'string' ? {} : { plan: of }) }, signal: opts.signal });
   const reader = r.body!.pipeThrough(new TextDecoderStream()).getReader(); let rest = '';
   for (;;) {
     const { done, value } = await reader.read(); if (done) break;

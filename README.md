@@ -14,7 +14,9 @@ General information only. The rules were matched to official pages, but no tax p
 | `.github/workflows/deploy.yml` | Tests, then deploys `main` to Cloud Run |
 
 ## Run it on your computer
-Needs Node 22 or newer, and Java 21 or newer for the local database.
+Quick look, with no Google sign-in and no database to set up (this computer only, data in `local-data.json`): `npm ci`, then `npm run local`.
+
+The full setup, with real sign-in, needs Node 22 or newer, and Java 21 or newer for the local database.
 ```bash
 npm ci
 cp .env.example .env     # fill in GOOGLE_CLIENT_ID, SESSION_SECRET and ALLOWED_EMAILS or ALLOWED_DOMAINS
@@ -23,7 +25,12 @@ npm run dev              # terminal 2: http://localhost:8080
 ```
 Tests: `npm test` (rules and API), `npm run test:e2e` (browser, after `npx playwright install chromium`), `npm run test:emulator` (everything on Google's Firestore emulator).
 
-## Put it online
+## Netlify
+Connect the repository. `netlify.toml` sets the build command (`npm run build:site`) and the folder (`dist/site`), so leave those boxes in Netlify alone. No keys are needed.
+
+This version is pages only: no sign-in, and each visitor's data stays in their own browser. Questions to Claude are off, because a plain file host has nowhere safe to keep the API key. For sign-in, a shared database and Claude, use Google Cloud below.
+
+## Put it online on Google Cloud
 1. **Google Cloud.** In Cloud Shell, from this folder (creates resources in a billed project, and asks first):
    ```bash
    PROJECT_ID=your-project REGION=us-west1 GITHUB_REPO=Hackathon2026-Leverify/wa-compliance-navigator bash scripts/gcp-setup.sh

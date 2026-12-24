@@ -1,0 +1,27 @@
+/**
+ * Stands in for our server when the app is hosted as plain files, for example on Netlify (npm run build:site).
+ * There is no sign-in. Everything stays in this browser, and nothing is sent anywhere.
+ */
+import type { Biz, StartNote } from '@shared/business';
+const KEY = 'wa-compliance-v1', FULL = 'This browser would not save that. Its storage may be full or turned off.';
+type Data = { businesses: Record<string, Biz>; start: StartNote };
+const read = (): Data => { const t = localStorage.getItem(KEY); return t ? JSON.parse(t) : { businesses: {}, start: { type: null, done: {} } }; };
+const say = (status: number, body?: unknown) => new Response(body === undefined ? null : JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+const stop = (status: number, code: string, error: string) => say(status, { code, error });
+export async function answer(path: string, method: string, body: any, seen?: string): Promise<Response> {
+  const d = read(), id = path.match(/^\/businesses\/([^/]+)$/)?.[1];
+  const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(d)); return null; } catch { return stop(413, 'full', FULL); } };
+  if (path === '/me') return say(200, { email: '', name: '', assistant: 'none' });
+  if (path === '/start') { if (method === 'GET') return say(200, d.start); d.start = body; return keep() ?? say(204); }
+  if (path === '/businesses' && method === 'GET') return say(200, Object.values(d.businesses));
+  if (path === '/businesses' || (id && method === 'PUT')) {
+    const key = id ?? (body as Biz).id, cur = d.businesses[key];
+    if (id && !cur) return stop(404, 'not_found', 'That business was not found.');
+    if (id && `"${cur.updated}"` !== seen) return stop(412, 'stale', 'This business was changed in another window. Reload the page to see the latest, then try again.');
+    if (!id && cur) return stop(409, 'exists', 'That business is already saved.');
+    const updated = new Date(Math.max(Date.now(), (cur ? Date.parse(cur.updated) : 0) + 1)).toISOString();
+    d.businesses[key] = { ...body, updated }; return keep() ?? say(200, { updated });
+  }
+  if (id && method === 'DELETE') { delete d.businesses[id]; return keep() ?? say(204); }
+  return stop(404, 'not_found', 'There is nothing at this address.');
+}

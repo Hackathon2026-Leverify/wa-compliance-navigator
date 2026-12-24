@@ -46,10 +46,10 @@ export function createApp(c: Config, store: Store, opts: { client: string; verif
 
   const askLimit = rateLimit({ windowMs: 3600_000, limit: c.ASSISTANT_HOURLY_LIMIT, standardHeaders: true, legacyHeaders: false, keyGenerator: (_, res) => me(res).sub, handler: limited });
   /** Streams one answer, a JSON line at a time. */
-  async function talk(res: Response, basis: Case, chat: ChatMsg[], { question, live, short }: { question: string; live: boolean; short: boolean }) {
+  async function talk(res: Response, basis: Case, chat: ChatMsg[], { question, live, short, topic }: { question: string; live: boolean; short: boolean; topic?: string }) {
     const ctl = new AbortController(), line = (x: object) => { if (!res.writableEnded) res.write(`${JSON.stringify(x)}\n`); };
     res.on('close', () => ctl.abort()); res.type('application/x-ndjson').set('X-Accel-Buffering', 'no'); res.flushHeaders();
-    try { line({ answer: await answer(ai!, basis, chat, question, { live, short, signal: ctl.signal, onStage: (stage) => line({ stage }), onText: (text) => line({ text }) }) }); }
+    try { line({ answer: await answer(ai!, basis, chat, question, { live, short, topic, signal: ctl.signal, onStage: (stage) => line({ stage }), onText: (text) => line({ text }) }) }); }
     catch (e: any) { if (!ctl.signal.aborted) { if (!(e instanceof Refused)) log('assistant', e); line({ error: e instanceof Refused ? 'refused' : e?.status === 429 ? 'rate_limited' : 'failed' }); } }
     res.end();
   }

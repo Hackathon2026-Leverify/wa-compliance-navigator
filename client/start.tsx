@@ -2,6 +2,7 @@ import { useRef, useState, type ReactNode } from 'react';
 import { Baby, Building2, CalendarDays, Check, ChevronDown, ChevronRight, CircleDollarSign, Clock, ExternalLink, FileText, HardHat, Laptop, Lightbulb, Pill, Scissors, ShieldCheck, ShieldX, ShoppingCart, Sparkles, Store, Truck, User, Users, Utensils, type LucideIcon } from 'lucide-react';
 import { activity, DOR_ACTIVITIES, OTHER_ACTIVITIES } from '@shared/knowledge/activities';
 import { KINDS, kindOf, type Kind } from '@shared/knowledge/kinds';
+import { GUIDES, guideKey } from '@shared/knowledge/guides';
 import { sources } from '@shared/knowledge/sources';
 import { START, type StartType, type TaxChoice } from '@shared/knowledge/start';
 import { Ext, fmtDate, fmtRate } from './components/ui';
@@ -76,9 +77,10 @@ const Part = ({ n, title, sub, open, on, children }: { n: number; title: string;
 /** On the simple look a heading is a page of its own, so only the chosen one is drawn. */
 const Wrap = ({ view, ...x }: { view?: string; n: number; title: string; sub: string; open: boolean; on: (v: boolean) => void; children: ReactNode }) => (!__MINT__ ? <Part {...x} /> : String(x.n) === view ? <>{x.children}</> : null);
 /** The plan left unfinished, if its questions were answered. */
-export function planOf(saved: string | null): { name: string; href: string } | null {
+export function planOf(saved: string | null): { name: string; href: string; done: number; all: number } | null {
   const p: Pick = Object.fromEntries(new URLSearchParams(saved ?? '')), { t, k } = read(p); if (!t || !k || p.staff === undefined) return null;
-  return { name: `${k.name}, ${companyName(t, startNote().done['corp-tax']?.[0])}`, href: planHref(p) };
+  const note = startNote().done, steps = planFor(p, note)!.phases.flatMap((x) => x.steps);
+  return { done: steps.filter((x) => (note[x.key] ?? []).includes(x.id)).length, all: steps.length, name: `${k.name}, ${companyName(t, startNote().done['corp-tax']?.[0])}`, href: planHref(p) };
 }
 /** Headings the reader has opened, so they are still open after looking at a step and coming back. */
 const opened = new Set<string>();
@@ -96,13 +98,13 @@ export function StartPage(q: Pick) {
   const base: Pick = { ...q, view: undefined, g: undefined, s: undefined }, at = (view: string, g?: string, item?: string) => planHref({ ...base, view, g, s: item }), title = k.phrase.startsWith('a business: ') ? `Start: ${k.phrase.slice(12)}` : `Start ${k.phrase}`, as = __MINT__ && t === 'corp' ? `${tax === 's' ? 'an S' : 'a C'} corporation` : t === 'llc' ? 'an LLC' : t === 'sole' ? 'a sole proprietor' : `a ${START[t].name.toLowerCase()}`;
   const HEAD = ['Registration process', 'Taxes you pay', 'Returns you file', 'Deadline planner'];
   const planKey = `${t}-${q.kind}-${tax}`.replace(/[^\w-]/g, '_');
-  const stuck = (name: string, id: string) => <div className="mx-auto mt-8 max-w-3xl"><AskBar key={id} of={base} k={`${planKey}-${id.replace(/[^\w-]/g, '_')}`} about={name} ideas={['How do I do this?', 'How long does it take?', 'What if I am late?']} /></div>;
+  const stuck = (name: string, id: string) => <div className="mb-6"><AskBar key={id} of={base} k={`${planKey}-${id.replace(/[^\w-]/g, '_')}`} about={name} topic={guideKey(id, t === 'corp')} ideas={['What do I need?']} /></div>;
   if (__MINT__ && q.view) {
     const i = Number(q.view) - 1, up = { name: title, href: planHref(base) }, head = { name: HEAD[i], href: at(q.view) };
     if (q.s) {
       const flat = i === 0 ? phases.flatMap((p) => p.steps.map((x) => ({ name: x.title, href: at('1', String(p.n), x.id), id: x.id }))) : i === 1 ? taxes.map((x) => ({ name: x.name, href: at('2', undefined, x.code), id: x.code })) : (Object.keys(AGENCY) as Agency[]).flatMap((a) => returns.filter((x) => x.k === a).map((x) => ({ name: x.name, href: at('3', a, x.c), id: x.c }))), n = flat.findIndex((x) => x.id === q.s), near = { prev: flat[n - 1], next: flat[n + 1] };
       const step = i === 0 ? all.find((x) => x.id === q.s) : undefined, duty = i === 1 ? taxes.find((x) => x.code === q.s) : undefined, ret = i === 2 ? returns.find((x) => x.c === q.s) : undefined, ph = phases.find((p) => p.steps.some((x) => x.id === q.s));
-      if (step) return <><Detail key={step.id} name={step.title} step={step} {...near} pos={{ word: 'Step', n: n + 1, of: flat.length, done }} tools={<button type="button" className="btn-2 !min-h-12 !px-6" onClick={() => mark(step, !isDone(step))}>{isDone(step) ? 'Mark as not done' : 'Mark as done'}</button>} crumbs={[up, head, { name: ph!.title, href: at('1', String(ph!.n)) }, { name: step.title }]} ask={stuck(step.title, step.id)}>{step.choices ? <Choices xs={step.choices} value={tax} on={(c) => void save({ [`${t}-tax`]: [c] })} /> : undefined}</Detail>{err && <p role="alert" className="mx-auto mt-3 max-w-3xl text-sm text-red">{err}</p>}</>;
+      if (step) return <><Detail key={step.id} name={step.title} step={step} {...near} pos={{ word: 'Step', n: n + 1, of: flat.length, done }} tools={<button type="button" className="btn-2 !min-h-12 !px-6" onClick={() => mark(step, !isDone(step))}>{isDone(step) ? 'Mark as not done' : 'Mark as done'}</button>} crumbs={[up, head, { name: ph!.title, href: at('1', String(ph!.n)) }, { name: step.title }]} ask={stuck(step.title, step.id)} guide={GUIDES[guideKey(step.id, t === 'corp') ?? '']}>{step.choices ? <Choices xs={step.choices} value={tax} on={(c) => void save({ [`${t}-tax`]: [c] })} /> : undefined}</Detail>{err && <p role="alert" className="mx-auto mt-3 max-w-3xl text-sm text-red">{err}</p>}</>;
       if (duty) return <Detail key={duty.code} name={duty.name} intro={duty.what} code={duty.code} {...near} pos={{ word: 'Tax', n: n + 1, of: flat.length }} crumbs={[up, head, { name: duty.name }]} ask={stuck(duty.name, duty.code)} />;
       if (ret) return <Detail key={ret.c} name={ret.name} code={ret.c} when={ret.when} dates={dates.filter((d) => d.requirement?.code === ret.c && d.due_date >= today()).slice(0, 4).map((d) => d.due_date)} {...near} pos={{ word: 'Return', n: n + 1, of: flat.length }} crumbs={[up, head, { name: AGENCY[ret.k].name, href: at('3', ret.k) }, { name: ret.name }]} ask={stuck(ret.name, ret.c)} />;
     }

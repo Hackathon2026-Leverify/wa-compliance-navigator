@@ -8,13 +8,15 @@
   },
   "scripts": {
     "build": "node scripts/build.mjs",
+    "build:site": "node scripts/build.mjs --site",
     "start": "node --enable-source-maps dist/server.js",
     "dev": "npm run build && node --env-file=.env --enable-source-maps dist/server.js",
+    "local": "npm run build && tsx scripts/local.ts",
     "db": "npx -y firebase-tools@15 emulators:start --only firestore --project demo-wacn",
     "typecheck": "tsc --noEmit",
     "test": "npm run build && vitest run",
-    "test:e2e": "npm run build && playwright test",
-    "test:emulator": "npm run build && npx -y firebase-tools@15 emulators:exec --only firestore --project demo-wacn \"vitest run && playwright test\""
+    "test:e2e": "npm run build && npm run build:site && playwright test",
+    "test:emulator": "npm run build && npm run build:site && npx -y firebase-tools@15 emulators:exec --only firestore --project demo-wacn \"vitest run && playwright test\""
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.25.0",
