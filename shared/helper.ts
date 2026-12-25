@@ -14,7 +14,7 @@ import { START, type StartType } from './knowledge/start';
 import { RATES, rateOn, REQUIREMENTS, today } from './repository';
 
 export interface Link { name: string; url: string }
-export interface Card { key: string; title: string; /** Extra words people use for it. */ also: string; facts: string[]; steps: { do: string; how: string }[]; links: Link[]; /** For the meaning of a word: the guide it comes from. */ of?: string }
+export interface Card { key: string; title: string; /** Extra words people use for it. */ also: string; facts: string[]; steps: { do: string; how: string; /** The guide this step opens. */ go?: string }[]; links: Link[]; /** For the meaning of a word: the guide it comes from. */ of?: string }
 
 const fromGuide = (g: Guide) => g.steps.map((s) => ({ do: s.do, how: `${s.how}${s.list ? ` ${s.list.map(([a, b]) => `${a}: ${b}.`).join(' ')}` : ''}` }));
 const words = (g?: Guide) => (g?.words?.length ? [`Words: ${g.words.map(([a, b]) => `${a} = ${b}`).join(' ')}`] : []);
@@ -78,10 +78,10 @@ export function cards(): Card[] {
   const kinds: Card = { key: 'company.kinds', title: 'Tips by kind of business', also: KINDS.map((k) => k.name).join(' '), steps: [], links: [], facts: KINDS.filter((k) => k.tip).map((k) => `${k.name}: ${k.tip}`) };
   const shop = KINDS.find((k) => k.key === 'retail')!, files = (t: StartType, many: boolean, tax: 'std' | 's' | 'c', staff: number) => returnsFor(shop, t, staff, many, tax, `${now.slice(0, 4)}-01-01`, 300000, 0).list.map((x) => x.name);
   const none = files('llc', false, 'std', 0), taxes: Card = { key: 'company.taxes', title: 'Taxes and returns for an LLC, corporation, partnership or sole proprietor', also: 's corp which pay apply federal state file list all compliance', steps: [], links: [], facts: [...([['LLC with one owner', 'llc', false, 'std'], ['LLC with two or more owners', 'llc', true, 'std'], ['LLC or corporation taxed as an S corporation', 'llc', false, 's'], ['Corporation', 'corp', false, 'c'], ['Partnership', 'gp', true, 'std'], ['Sole proprietor', 'sole', false, 'std']] as const).map(([n, t, many, tax]) => `${n}: ${files(t, many, tax, 0).join('; ')}`), `Added when you have employees: ${files('llc', false, 'std', 3).filter((x) => !none.includes(x)).join('; ')}`, 'This is the usual list for a small shop. “Already a Business” in this app works out the exact list and dates.'] };
-  const need = ['lni', 'esd', 'pfml', 'dshs', 'eftps'].flatMap((id) => signs.filter((c) => c.key === `reg.${id}`)), hiring: Card = { key: 'company.hiring', title: 'Hire your first employee', also: 'employees staff before hire hiring first new worker register', facts: ['Do these before the first payday. Each has its own guide in this app.'], steps: need.map((c) => ({ do: c.title, how: c.facts[0]?.replace(/^Why: /, '') ?? '' })), links: need.flatMap((c) => c.links.slice(0, 1)) };
+  const need = ['lni', 'esd', 'pfml', 'dshs', 'eftps'].flatMap((id) => signs.filter((c) => c.key === `reg.${id}`)), hiring: Card = { key: 'company.hiring', title: 'Hire your first employee', also: 'employees staff before hire hiring first new worker register', facts: ['Do these before the first payday. Each has its own guide in this app.'], steps: need.map((c) => ({ do: c.title, how: c.facts[0]?.replace(/^Why: /, '') ?? '', go: c.key })), links: need.flatMap((c) => c.links.slice(0, 1)) };
   const order: Card = { key: 'company.first', title: 'What to do first, and the order of the steps', also: 'start begin first next step order sequence new business registration process', facts: ['This is the usual order for a new LLC or corporation. A partnership or sole proprietor skips the first group.'], steps: phasesFor(shop, 'llc', true).map((f) => ({ do: f.title.replace(/ for .*/, ''), how: `${f.steps.map((x) => x.title).join(', ')}.` })), links: [] };
   const meaning = new Map<string, Card>(), learn = (g: Guide | undefined, of: string) => g?.words?.forEach(([w, m], i) => { if (!meaning.has(w)) meaning.set(w, { key: `word.${of}.${i}`, of, title: `What “${w}” means`, also: 'mean meaning word', facts: [`${w}: ${m}`], steps: [], links: card0.get(of)?.links ?? [] }); });
-  const agencies = AGENCIES.map((a): Card => { const own = REQUIREMENTS.filter((x) => x.versions[0].status === 'published' && a.codes.includes(x.authority.code)); return { key: `agency.${a.id}`, title: `${a.short}: ${a.name}`, also: 'agency handle handles take care charge responsible tax taxes what which who mean meaning', steps: [], links: own.filter((x) => x.portal).slice(0, 1).map((x) => ({ name: x.portal!.name, url: x.portal!.url })), facts: [`What: ${a.line}`, `In this app under ${a.short}: ${own.map((x) => PLAIN[x.code]?.[0] ?? x.name).join('; ')}`, `Not ${a.short}: ${a.not}`] }; });
+  const agencies = AGENCIES.map((a): Card => { const own = REQUIREMENTS.filter((x) => x.versions[0].status === 'published' && a.codes.includes(x.authority.code)); return { key: `agency.${a.id}`, title: `${a.short}: ${a.name}`, also: 'agency handle handles take care charge responsible tax taxes what which who mean meaning', steps: own.map((x) => ({ do: PLAIN[x.code]?.[0] ?? x.name, how: x.versions[0].deadlines[0] ? usualDue(x.versions[0].deadlines[0].spec) : '', go: x.code })), links: own.filter((x) => x.portal).slice(0, 1).map((x) => ({ name: x.portal!.name, url: x.portal!.url })), facts: [`What: ${a.line}`, `Not ${a.short}: ${a.not}`] }; });
   const card0 = new Map([...rules, ...stages, ...signs].map((c) => [c.key, c])); for (const s of signs) learn(GUIDES[guideKey(s.key.slice(4), false) ?? ''], s.key); for (const t of ['llc', 'corp'] as const) learn(GUIDES[`sos-${t}`], `start.${t}.file`); for (const [k, g] of Object.entries(FILING)) if (card0.has(k)) learn(g, k);
   return (made = [...rules, ...stages, ...signs, ...permits, types, taxes, hiring, order, kinds, ...agencies, ...meaning.values(), ...APP.map(([key, title, also, steps]): Card => ({ key, title, also, facts: [], steps: plainSteps(steps), links: [] }))]);
 }
@@ -129,10 +129,10 @@ export function cardText(c: Card, question: string, room: number): string {
   const ask = terms(question), head = `[${c.key}] ${c.title}\n${c.facts.join('\n')}`.slice(0, Math.max(400, room * 0.6)); let left = room - head.length - c.steps.reduce((n, s) => n + s.do.length + 5, 0);
   const near = c.steps.map((s, i) => { const w = new Set(split(`${s.do} ${s.how}`).map(stem)); return { i, n: ask.filter((x) => w.has(x)).length }; }).sort((a, b) => b.n - a.n || a.i - b.i), full = new Set<number>();
   for (const { i } of near) { const n = c.steps[i].how.length; if (n && n <= left) { full.add(i); left -= n; } }
-  return `${head}${c.steps.length ? `\nSteps:\n${c.steps.map((s, i) => `${i + 1}. ${s.do}${full.has(i) ? `. ${s.how}` : ''}`).join('\n')}` : ''}`;
+  return `${head}${c.steps.length ? `\n${c.key.startsWith('agency.') ? 'Everything in this app for this agency' : 'Steps'}:\n${c.steps.map((s, i) => `${i + 1}. ${s.do}${full.has(i) ? `. ${s.how}` : ''}`).join('\n')}` : ''}`;
 }
 
-export interface Ask { question: string; /** The guide on the screen. */ page?: string; past?: { role: 'user' | 'assistant'; content: string }[]; /** Plain words such as "LLC with one owner". Never a name or an amount. */ about?: { company?: string; kind?: string; staff?: boolean | null; plan?: boolean }; /** Codes and dates from the owner's own list. */ dates?: { key: string; due: string }[] }
+export interface Ask { question: string; /** The guide on the screen. */ page?: string; past?: { role: 'user' | 'assistant'; content: string }[]; /** Plain words such as "LLC with one owner". Never a name or an amount. */ /** The screen that is open, such as “Deadline planner”. */ screen?: string; about?: { company?: string; kind?: string; staff?: boolean | null; plan?: boolean }; /** Codes and dates from the owner's own list. */ dates?: { key: string; due: string }[] }
 /** Removes numbers that look like a Social Security, employer, card or bank number before anything leaves the browser. */
 export const hidePrivate = (t: string) => t.replace(/\b\d{3}[- ]\d{2}[- ]\d{4}\b|\b\d{2}-\d{7}\b|\b(?:\d[ -]?){9,19}\b/g, '[number removed]');
 
@@ -140,7 +140,7 @@ export const hidePrivate = (t: string) => t.replace(/\b\d{3}[- ]\d{2}[- ]\d{4}\b
 export function brief(a: Ask): { system: string; used: Card[] } {
   const page = card(a.page), lastAsked = [...(a.past ?? [])].reverse().find((m) => m.role === 'user')?.content ?? '';
   const found = find(a.question, 9), means = found.filter((x) => x.c.of).slice(0, 2), hits = [...means, ...found.filter((x) => !x.c.of).slice(0, 4)], more = hits.length && split(a.question).length > 4 ? [] : find(`${lastAsked} ${a.question}`, 3);
-  const used = [...new Set([...(page ? [page] : []), ...hits.map((x) => x.c), ...more.map((x) => x.c)])].slice(0, 4 + means.length); let room = 7200;
+  const used = [...new Set([...(page ? [page] : []), ...hits.map((x) => x.c), ...more.map((x) => x.c)])].slice(0, 4 + means.length); let room = 6900;
   const texts = used.map((c, i) => { const t = cardText(c, a.question, Math.min(room, i ? 2300 : 4200)); room -= t.length; return t; }), mine = (a.dates ?? []).filter((d) => card(d.key));
   const about = a.about ? [a.about.company, a.about.kind, a.about.staff == null ? '' : a.about.staff ? 'has employees' : 'no employees', a.about.plan ? 'not open yet, still a plan' : ''].filter(Boolean).join(', ') : '';
   return { used, system: `You are Penny, the friendly puffin who helps people inside WA Compliance Navigator, an app about IRS and Washington State duties for small businesses. The reader has no tax training. Today is ${today()}.
@@ -148,9 +148,12 @@ export function brief(a: Ask): { system: string; used: Card[] } {
 How to answer
 - Use only the parts WHO HANDLES WHAT, APP, CARDS and READER below. They are your only knowledge. Never add a rate, date, fee, limit, form line, law or web address from memory.
 - NEVER GUESS. If these parts do not clearly answer the question, or you are not sure, start with “Sorry” and say you do not have that in this app. Then name the agency to ask, if it is listed. Write nothing else: no related facts, no general knowledge. A short apology is always better than a wrong answer. City rules, other states, immigration and personal tax are outside this app.
-- Answer the question that was asked. For a question about the app, its screens, or you, use APP first, and do not give the steps for a tax or a registration instead. For a greeting or thanks, reply in one short friendly line.
-- If the question is unclear, say what you understood and ask one short question.
-- First one plain sentence that answers the question. Then, only if it helps, up to 6 short numbered steps or bullets. At most 120 words. Everyday words. Explain an official word in a few words.
+- Be professional: calm, exact and polite, like a good adviser. No small talk, no exclamation marks, no emoji, no phrases such as “Great question”.
+- Work out what the reader wants first: a meaning, an amount, a date, an agency, a step, or how to use a screen. Answer exactly that, to the point, in 1 to 3 plain sentences and at most 60 words. The first sentence is the answer itself. Explain an official word in a few words.
+- Do not list how to file, register or comply, and do not write “see below”. Right under your answer the app itself shows the due date, cost and steps from the first card you name in the last line. So name first the card whose steps the reader needs: for a tax or return, its own card; for an agency, the agency card; for a screen, the app card.
+- Two exceptions. If the reader asks about one step, line or box, answer that detail fully. If the reader asks for a list or a comparison, use up to 6 short bullets.
+- For a question about the app, its screens, or you, use APP first, name the menu item or button exactly, and do not bring in a tax. READER says which screen is open: “this page” and “here” mean that screen.
+- If the question is unclear, ask one short question. For a greeting or thanks, reply in one polite line.
 - WHO HANDLES WHAT is settled. Never give a tax or a duty to an agency that is not listed with it. If the reader names the wrong agency, say which one is right.
 - Copy numbers and dates exactly. A rate belongs to its dates; say the year. Do not work out new amounts or dates.
 - The READER list holds this reader's own dates. If something is not on it, say who usually needs it. Do not decide that it does or does not apply to them.
@@ -168,7 +171,7 @@ APP
 ${ABOUT}
 
 READER
-${about || 'Nothing known about their business.'}${page ? `\nThe screen shows: ${page.title} [${page.key}]` : ''}${mine.length ? `\nTheir next dates: ${mine.slice(0, 10).map((d) => `${card(d.key)!.title} [${d.key}] due ${nice(d.due)}${d.due < today() ? ' (late)' : ''}`).join('; ')}` : ''}
+${about || 'Nothing known about their business.'}${page ? `\nThe screen shows: ${page.title} [${page.key}]` : a.screen ? `\nThe open screen: ${a.screen}` : ''}${mine.length ? `\nTheir next dates: ${mine.slice(0, 10).map((d) => `${card(d.key)!.title} [${d.key}] due ${nice(d.due)}${d.due < today() ? ' (late)' : ''}`).join('; ')}` : ''}
 
 CARDS
 ${texts.join('\n\n') || 'None fits this question.'}` };
@@ -185,6 +188,15 @@ export function unproven(text: string, given: string): string[] {
   return [...new Set(all(text))].filter((x) => !have.has(x));
 }
 const nice = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+/** The part under an answer: how to file, register or comply. It is the app's own guide, word for word, never written by the AI. */
+export interface Section { key: string; heading: string; meta: [string, string][]; steps: Card['steps'] }
+const USE = new Set(['about', 'start', 'have', 'change', 'done', 'calendar', 'delete', 'planner', 'permits', 'search'].map((x) => `app.${x}`));
+export function guide(key?: string): Section | null {
+  const c = card(key); if (!c || !c.steps.length || (c.key.startsWith('app.') && !USE.has(c.key))) return null;
+  const fact = (l: string) => c.facts.find((f) => f.startsWith(`${l}: `))?.slice(l.length + 2), [a, b] = c.key.split('.'), files = !!FILING[c.key] && /return|report|form|deposit/i.test(`${c.title} ${c.also}`);
+  const heading = a === 'agency' ? `How to comply: ${c.title.split(':')[0]}` : c.key === 'app.about' ? 'How to use this app' : a === 'app' ? 'How to do it' : c.key === 'fed.2553' ? 'How to file' : /formation|license|employer_accounts|reseller|contractor|ein$|foreign|trade_name/.test(c.key) && a !== 'permit' ? 'How to register' : c.key === 'company.first' ? 'The steps, in order' : c.key === 'company.hiring' ? 'How to comply' : a === 'permit' ? 'How to apply' : a === 'reg' || (a === 'start' && c.key.endsWith('.file')) ? 'How to register' : a === 'start' ? 'How to do it' : /deposit|payment|1040es|1120es/.test(`${c.key} ${c.title}`) ? 'How to pay' : files ? 'How to file' : 'How to comply';
+  return { key: c.key, heading, meta: b && a !== 'agency' && a !== 'app' && a !== 'company' ? (['When', 'Cost', 'Fee', 'Agency', 'Time'] as const).flatMap((l): [string, string][] => { const v = fact(l); return v ? [[l === 'Fee' ? 'Cost' : l, v]] : []; }) : [], steps: c.steps };
+}
 export interface Reply { text: string; keys: string[]; /** Penny does not know, and says so. */ sorry?: true; from: 'ai' | 'guide' }
 /** Other states and countries, and things about the app that its guides do not say. */
 const OTHER = /\b(texas|california|oregon|idaho|florida|new york|nevada|delaware|wyoming|canada|pakistan|india|uk|visa|green card|immigration|weather|bitcoin|crypto|who (made|built|created|owns)|(is|are) (this|the) app free)\b/i;
@@ -198,7 +210,7 @@ export function sorry(question: string, unsure = false): Reply {
 }
 /** True when nothing here fits the question, so the model is not even asked. A question in another script, or one that follows an earlier one, still goes to it. */
 export const nothingFits = (a: Ask) => !a.page && !a.past?.length && !a.dates?.length && !/[^\u0000-\u024f\u2000-\u206f]/.test(a.question) && !SMALL_TALK.some(([q]) => q.test(a.question.trim())) && !find(a.question, 1).length;
-const SMALL_TALK: [RegExp, string][] = [[/^(who|what) (are you|can you do|do you (do|know))\b/i, 'I am Penny, the AI helper in this app. Ask me what to register, which taxes to pay, how to file a return, when it is due, or how to use this app.'], [/^(hi+|hello|hey|salam|assalam.*|aoa|good (morning|evening|afternoon))\b[\w\s,]{0,12}[!.?]*$/i, 'Hello! Ask me about registration, taxes, returns or deadlines, or how to use this app.'], [/^(thanks?|thank you|shukriya|ok(ay)?|great)\b[\w\s,]{0,16}[!.?]*$/i, 'You are welcome! Ask me anything else about your business.']];
+const SMALL_TALK: [RegExp, string][] = [[/^(who|what) (are you|can you do|do you (do|know))\b/i, 'I am Penny, the AI helper in this app. Ask me what to register, which taxes to pay, how to file a return, when it is due, or how to use this app.'], [/^(hi+|hello|hey|salam|assalam.*|aoa|good (morning|evening|afternoon))\b[\w\s,]{0,12}[!.?]*$/i, 'Hello. How can I help? You can ask what to register, which taxes to pay, how to file a return, or how to use this app.'], [/^(thanks?|thank you|shukriya|ok(ay)?|great)\b[\w\s,]{0,16}[!.?]*$/i, 'You are welcome. I am here if you have another question.']];
 /** The answer without the AI model: the best card's own words. */
 export function plainAnswer(a: Ask): Reply {
   const chat = SMALL_TALK.find(([q]) => q.test(a.question.trim())); if (chat) return { text: chat[1], keys: [], from: 'guide' };
@@ -206,9 +218,10 @@ export function plainAnswer(a: Ask): Reply {
   const mine = (a.dates ?? []).filter((d) => card(d.key)); if (mine.length && /deadline|due|next|date|late|kab|akhri/i.test(a.question) && !(top[0]?.score > 7)) return { text: `Your next dates:\n${mine.slice(0, 5).map((d) => `- **${nice(d.due)}**: ${card(d.key)!.title}${d.due < today() ? ' (late)' : ''}`).join('\n')}`, keys: [mine[0].key], from: 'guide' };
   const strange = top[0]?.score < 40 && !ROMAN.test(a.question) && terms(a.question).some((w) => w.length > 2 && !rare.has(w)) || OTHER.test(a.question), fits = !strange && top[0] && top[0].score > 4 && top[0].share >= 0.5, onPage = page && terms(a.question).length <= 2; if (!c || (!fits && !onPage)) return sorry(a.question);
   if (c.of) return { text: c.facts[0].replace(/^(.+?): /, '**$1:** '), keys: [c.of], from: 'guide' };
-  if (c.key.startsWith('agency.')) return { text: `**${c.title}.** ${c.facts[0].slice(6)}\n\n${c.facts.slice(1).map((f) => `- ${f}`).join('\n')}`, keys: [c.key], from: 'guide' };
+  if (c.key.startsWith('agency.')) return { text: `**${c.title.split(': ')[1]} (${c.title.split(':')[0]}).** ${c.facts[0].slice(6)} ${c.facts[1].replace(/^Not [^:]+: /, '')}`, keys: [c.key], from: 'guide' };
   const pick = (l: string) => c.facts.find((f) => f.startsWith(`${l}: `))?.slice(l.length + 2), first = pick('What') ?? pick('Why') ?? pick('Rule');
-  const extra = (['Agency', 'When', 'Cost', 'Fee', 'Time'] as const).flatMap((l) => (pick(l) ? [`- **${l}:** ${pick(l)}`] : [])), rates = /rate|percent|%|how much|kitna/i.test(a.question) ? c.facts.filter((f) => f.startsWith('Rate: ')).slice(0, 4).map((f) => `- ${f.slice(6)}`) : [];
-  const body = !first && !extra.length ? c.facts.slice(0, 5).map((f) => `- ${f}`) : [...extra, ...rates];
-  return { text: [`**${c.title}.** ${first ?? ''}`.trim(), ...body, ...(c.steps.length ? ['', ...c.steps.slice(0, 5).map((s, i) => `${i + 1}. ${s.do}`)] : [])].join('\n'), keys: [c.key], from: 'guide' };
+  const below = !!guide(c.key), agencyLine = /agency|who (collects|handles)/i.test(a.question) && pick('Agency') ? [`- **Agency:** ${pick('Agency')}`] : [], rates = /rate|percent|%|how much|kitna/i.test(a.question) ? c.facts.filter((f) => f.startsWith('Rate: ')).slice(0, 4).map((f) => `- ${f.slice(6)}`) : [];
+  if (c.key.startsWith('app.') && below) return { text: c.key === 'app.about' ? ABOUT.split('\n')[0] : `${c.title}: follow the steps below.`, keys: [c.key], from: 'guide' };
+  const body = !first ? c.facts.slice(0, 5).map((f) => `- ${f}`) : [...agencyLine, ...rates];
+  return { text: [`**${c.title}.** ${first ?? ''}`.trim(), ...body, ...(c.steps.length && !below ? ['', ...c.steps.slice(0, 5).map((s, i) => `${i + 1}. ${s.do}`)] : [])].join('\n'), keys: [c.key], from: 'guide' };
 }
