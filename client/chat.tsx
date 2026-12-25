@@ -31,7 +31,7 @@ function where(r: Route): Where {
     return { ask: { page: at, about: { company: companyName(p.t, p.tax), kind: p.k.name, staff: p.staff, plan: true }, dates: p.dates.slice(0, 8).filter((d) => d.requirement).map((d) => ({ key: d.requirement!.code, due: d.due_date })) }, href: (k) => { const s = stepOf(k), x = p.returns.find((y) => y.c === k); return s ? planHref({ ...base, view: '1', g: String(s.n), s: s.x.id }) : x ? planHref({ ...base, view: '3', g: x.k, s: x.c }) : undefined; },
       ideas: at ? ['Explain this in simple words', 'How much does it cost?', 'What do I need before I start?'] : ['What should I do first?', 'Which taxes will I pay?', 'What do I need before I hire?'] };
   }
-  return { ask: {}, href: first, ideas: ['Which company type suits me?', 'How much does an LLC cost?', 'What is B&O tax?'] };
+  return { ask: {}, href: first, ideas: ['How do I use this app?', 'Which company type suits me?', 'How much does an LLC cost?'] };
 }
 const NOTE: Record<string, string> = { limit: 'I have answered a lot of questions, so I need a short rest. This comes straight from the app’s guides.', not_set_up: 'My AI is not switched on yet. This comes straight from the app’s guides.', bad_key: 'My AI is not switched on yet. This comes straight from the app’s guides.' }, NOTE_ELSE = 'I could not reach my AI just now. This comes straight from the app’s guides.';
 async function answer(a: Ask, signal: AbortSignal): Promise<{ reply: Reply; note?: string }> {
