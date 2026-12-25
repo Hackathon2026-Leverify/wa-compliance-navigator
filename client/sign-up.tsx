@@ -1,7 +1,7 @@
 /** The window for signing up, signing in and choosing a new password. */
 import { useState, type FormEvent } from 'react';
 import { Mail } from 'lucide-react';
-import { enter, forgot, hasGoogle, join, needsPassword, setPassword, withGoogle } from './account';
+import { enter, forgot, hasGoogle, join, needsPassword, preview, setPassword, withGoogle } from './account';
 import { Popup } from './register';
 export type Way = 'up' | 'in' | 'forgot' | 'new';
 const HEAD: Record<Way, [string, string]> = { up: ['Sign up', 'Free. Save every business and see your progress on any device.'], in: ['Sign in', 'Welcome back.'], forgot: ['Forgot your password?', 'We email you a link to choose a new one.'], new: ['Choose a new password', 'Then you are signed in.'] };
@@ -15,7 +15,7 @@ export function SignUp({ way: first, note, onClose, onDone }: { way: Way; /** Wh
   const [title, sub] = HEAD[way], link = (w: Way, t: string) => <button type="button" className="min-h-10 cursor-pointer font-semibold text-teal-deep underline" onClick={() => turn(w)}>{t}</button>;
   return <Popup title={title} sub={sub} onClose={onClose}><div className="mx-auto max-w-md">
     {sent ? <div role="status" className="py-4 text-center"><span aria-hidden className="mx-auto grid size-16 place-items-center rounded-full bg-teal text-white"><Mail size={30} /></span><h3 className="mt-4 !text-xl">Check your email</h3><p className="mt-2">{sent === 'up' ? <>We sent a link to <strong className="break-words">{email.trim()}</strong>. Open it to finish signing up.</> : <>If <strong className="break-words">{email.trim()}</strong> has an account, a link is on its way.</>}</p><p className="mt-2 text-sm text-muted">Nothing after a few minutes? Look in your spam folder.</p><button type="button" className="btn-2 mt-5" onClick={() => { setSent(null); turn('in'); }}>Back to sign in</button></div>
-    : <form noValidate onSubmit={(e) => void send(e)} className="space-y-4">{note && <p className="rounded-lg bg-[#fff4d6] px-4 py-3">{note}</p>}
+    : <form noValidate onSubmit={(e) => void send(e)} className="space-y-4">{preview() !== null && <p className="rounded-lg border-2 border-dashed border-line px-4 py-3 text-sm"><strong>Preview copy.</strong> Type any email and a made-up password. No account is made and nothing is sent.</p>}{note && <p className="rounded-lg bg-[#fff4d6] px-4 py-3">{note}</p>}
       {hasGoogle() && (way === 'up' || way === 'in') && <><button type="button" className="btn-2 w-full !min-h-12 !text-base" onClick={() => withGoogle()}>Continue with Google</button><p className="flex items-center gap-3 text-sm text-muted before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">or use your email</p></>}
       {way === 'up' && <label className="block"><span>Your name</span><input name="name" autoComplete="name" maxLength={100} value={name} onChange={(e) => setName(e.target.value)} /></label>}
       {way !== 'new' && <label className="block"><span>Email</span><input name="email" type="email" autoComplete="email" maxLength={200} value={email} onChange={(e) => setEmail(e.target.value)} /></label>}

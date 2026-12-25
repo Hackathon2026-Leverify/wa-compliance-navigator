@@ -8,6 +8,7 @@
   },
   "scripts": {
     "build": "node scripts/build.mjs",
+    "build:preview": "node scripts/build.mjs --preview",
     "build:site": "node scripts/build.mjs --site",
     "start": "node --enable-source-maps dist/server.js",
     "dev": "npm run build && node --env-file=.env --enable-source-maps dist/server.js",

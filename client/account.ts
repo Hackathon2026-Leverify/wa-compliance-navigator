@@ -3,6 +3,8 @@ import { AuthError, getSettings, getUser, handleAuthCallback, login, logout, oau
 /** 'browser' until sign-up is switched on for the site. Then nothing changes for visitors, and everything stays in their browser. */
 export type Mode = 'browser' | 'account';
 let mode: Mode = 'browser', google = false, message = '', reset = false, asked: Promise<void> | null = null;
+/** The pretend email in the copy shown before going live, or null in the real app. */
+export const preview = (): string | null => null;
 export const accountMode = () => mode, hasGoogle = () => google, needsPassword = () => reset;
 export const notice = () => { const m = message; message = ''; return m; };
 async function look() {

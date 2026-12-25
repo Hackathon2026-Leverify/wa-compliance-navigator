@@ -2,10 +2,13 @@
  * Stands in for our server when the app is hosted as plain files, for example on Netlify (npm run build:site).
  * Used until sign-up is switched on for the site. Everything stays in this browser, and nothing is sent anywhere.
  */
+import { preview } from './account';
 import { mergeStart, type Biz, type StartNote } from '@shared/business';
 const KEY = 'wa-compliance-v1', FULL = 'This browser would not save that. Its storage may be full or turned off.';
 type Data = { businesses: Record<string, Biz>; start: StartNote };
-const read = (): Data => { const t = localStorage.getItem(KEY); return t ? JSON.parse(t) : { businesses: {}, start: { type: null, done: {} } }; };
+let spare = ''; // only for the preview copy, where a browser may refuse to store anything
+const stored = () => { try { return localStorage.getItem(KEY); } catch (e) { if (preview() === null) throw e; return spare; } };
+const read = (): Data => { const t = stored(); return t ? JSON.parse(t) : { businesses: {}, start: { type: null, done: {} } }; };
 /** What was saved here before the person signed up, to move into their account. */
 export const leftHere = (): Data | null => { try { const d = read(); return Object.keys(d.businesses).length || d.start.plans?.length || d.start.type ? d : null; } catch { return null; } };
 export const clearHere = () => { try { localStorage.removeItem(KEY); } catch { /* nothing to clear */ } };
@@ -13,8 +16,8 @@ const say = (status: number, body?: unknown) => new Response(body === undefined 
 const stop = (status: number, code: string, error: string) => say(status, { code, error });
 export async function answer(path: string, method: string, body: any, seen?: string): Promise<Response> {
   const d = read(), id = path.match(/^\/businesses\/([^/]+)$/)?.[1];
-  const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(d)); return null; } catch { return stop(413, 'full', FULL); } };
-  if (path === '/me') return say(200, { email: '', name: '', assistant: 'none' });
+  const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(d)); return null; } catch { if (preview() !== null) { spare = JSON.stringify(d); return null; } return stop(413, 'full', FULL); } };
+  if (path === '/me') return say(200, { email: preview() ?? '', name: '', assistant: 'none' });
   if (path === '/start') { if (method === 'GET') return say(200, d.start); d.start = mergeStart(d.start, body); return keep() ?? say(200, d.start); }
   if (path === '/businesses' && method === 'GET') return say(200, Object.values(d.businesses));
   if (path === '/businesses' || (id && method === 'PUT')) {

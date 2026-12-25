@@ -1,6 +1,6 @@
 import { api, ApiError, FAILED } from './api';
 import type { Biz, ChatMsg, Plan, StartNote, TaskNote } from '@shared/business';
-import { accountMode, leave, ready, signedIn } from './account';
+import { accountMode, leave, preview, ready, signedIn } from './account';
 import { clearHere, leftHere } from './browser';
 import { go, here } from './route';
 export type { Biz, ChatMsg, Plan, StartNote, TaskNote };
@@ -82,7 +82,7 @@ export const editPlan = (id: string, change: Partial<Plan>) => { const p = begun
 export const removePlan = (id: string) => keepStart((n) => ({ ...n, plans: (n.plans ?? []).filter((p) => p.id !== id), gone: [...(n.gone ?? []), id] }));
 
 /** Businesses made in this browser before the person signed up. */
-export const waiting = () => { if (!__LOCAL__ || accountMode() !== 'account') return null; const d = leftHere(); return d ? { count: Object.keys(d.businesses).length + (tidyStart(d.start).plans ?? []).length } : null; };
+export const waiting = () => { if (!__LOCAL__ || accountMode() !== 'account' || preview() !== null) return null; const d = leftHere(); return d ? { count: Object.keys(d.businesses).length + (tidyStart(d.start).plans ?? []).length } : null; };
 /** Moves them into the account. They leave this browser only after every one is saved. */
 export async function moveIn() {
   const d = leftHere(); if (!d) return;
