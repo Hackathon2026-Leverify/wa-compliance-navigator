@@ -16,6 +16,7 @@ import { biz } from './store';
 import { Answer } from './quick';
 import { ScoreCard } from './score';
 import { AskBar } from './askbar';
+import { Reminders } from './dash';
 import { FILING } from '@shared/knowledge/filing';
 import { FREE } from './plan';
 import { JobFlow, kindOf, KIND, type Job } from './job';
@@ -129,6 +130,7 @@ export function HomePage({ id }: { id: string }) {
   const v = compute(id), open = v.tasks.filter((t) => t.status === 'open'), late = open.filter((t) => t.due_date < v.today).length, next = open.find((t) => t.due_date >= v.today), act = activity(biz(id)!.profile.sub_industry), permits = v.obligations.filter((o) => isPermit(o) && ACTIVE.includes(o.result)), n = next ? daysUntil(next.due_date, v.today) : 0;
   if (__MINT__) return <div className="space-y-9"><div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4"><div className="min-w-60"><h1 className="break-words">{biz(id)!.name}</h1><About id={id} /></div><div className="w-full max-w-md"><AskBar key={id} small of={id} k={id} ideas={['What is due next?']} /></div></div>
     {!act && <a href={`/b/${id}/profile`} className="panel block px-4 py-3 font-semibold">Choose your business type for a better list ›</a>}
+    <Reminders id={id} />
     <Now id={id} v={v} />
     <section><div className="mb-3 flex flex-wrap items-baseline justify-between gap-2"><h2>Coming up</h2><a href={`/b/${id}/planner`} className="text-sm font-semibold">See by agency or date</a></div><Year tasks={v.tasks} today={v.today} base={`/b/${id}/planner`} /></section>
     <Duties id={id} />
