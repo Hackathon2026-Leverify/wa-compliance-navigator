@@ -1,4 +1,4 @@
 {
   "compilerOptions": { "target": "ES2023", "lib": ["dom", "dom.iterable", "esnext"], "strict": true, "noEmit": true, "module": "esnext", "moduleResolution": "bundler", "esModuleInterop": true, "isolatedModules": true, "jsx": "react-jsx", "skipLibCheck": true, "types": ["node"], "paths": { "@shared/*": ["./shared/*"] } },
-  "include": ["client", "server", "shared", "tests", "scripts", "*.ts"]
+  "include": ["client", "server", "netlify", "shared", "tests", "scripts", "*.ts"]
 }

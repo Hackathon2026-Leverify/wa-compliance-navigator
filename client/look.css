@@ -53,3 +53,13 @@ main button.border-teal:not([aria-pressed]) { border-radius: 14px; background: #
 /* compliance bars move when something is ticked */
 .score-h { transition: height .5s ease-out; } .score-w { transition: width .5s ease-out; }
 @media (prefers-reduced-motion: reduce) { .score-h, .score-w, .mint-card { transition: none; } }
+
+@media (max-width: 639px) { main { padding-bottom: 6.5rem !important; } } /* room for her button */
+/* Penny: blinks now and then, looks around while she thinks, and waves once when she says hello */
+.penny { display: block; overflow: visible; } .penny-eyes { transform-box: fill-box; transform-origin: center; animation: penny-blink 5.5s infinite; }
+.penny-head { transform-box: fill-box; transform-origin: 50% 90%; } .penny-think .penny-head { animation: penny-tilt 1.5s ease-in-out infinite alternate; }
+.penny-wing { transform-box: fill-box; transform-origin: 90% 5%; } .penny-hello .penny-wing { animation: penny-wave .42s ease-in-out .3s 6 alternate; }
+@keyframes penny-blink { 0%, 95%, 100% { transform: scaleY(1); } 97.5% { transform: scaleY(.1); } }
+@keyframes penny-tilt { from { transform: rotate(-6deg); } to { transform: rotate(6deg); } }
+@keyframes penny-wave { from { transform: rotate(0); } to { transform: rotate(62deg); } }
+@media (prefers-reduced-motion: reduce) { .penny * { animation: none !important; } }

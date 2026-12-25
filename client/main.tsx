@@ -10,6 +10,7 @@ import { forms } from '@shared/knowledge/requirements';
 import { demoProfiles } from '@shared/knowledge/demo-profiles';
 import { saveBusiness } from './actions';
 import { ask, askError } from './ask';
+import { Chat } from './chat';
 import { SignIn } from './sign-in';
 import { REQUIREMENTS, RATES, today } from '@shared/repository';
 import { go, goBack, useRoute } from './route';
@@ -110,7 +111,7 @@ function SettingsFor({ id }: { id: string }) {
   const b = biz(id)!, [msg, setMsg] = useState('');
   return <div className="max-w-3xl space-y-8"><PageHead title="Settings" />
     <section className="panel p-6"><h2>Reminders</h2><p className="mt-1 text-sm">This app cannot send email. Export your deadlines to Google Calendar, Outlook or Apple Calendar and set alerts there. Export again after you change your answers.</p><a className="btn-2 mt-4" href={`/b/${id}/calendar/export?format=ics&status=open`}>Export to calendar</a></section>
-    <section className="panel p-6"><h2>Your data</h2><p className="mt-1 text-sm">{__LOCAL__ ? 'Your businesses are saved only in this browser, on this device. They are not sent to us. Clearing your browser data deletes them, and they do not appear on your other devices. Anyone who uses this browser can see them. The search box opens Google with your words and your type of business, never its name.' : 'Your businesses are saved under your own sign-in. Other people who use this app cannot see them in it. The people who run your team’s Google Cloud project can reach the database. When you use the assistant, your business answers go to Claude. Web searches use your question only.'} Never enter Social Security numbers, bank details or passwords.</p><button className="btn-2 mt-4" onClick={() => download('my-business.json', JSON.stringify(b, null, 2)).then(() => setMsg('Saved.'), (e) => setMsg(e.message ?? 'The download was cancelled.'))}>Download this business</button></section>
+    <section className="panel p-6"><h2>Your data</h2><p className="mt-1 text-sm">{__LOCAL__ ? 'Your businesses are saved only in this browser, on this device. They are not sent to us. Clearing your browser data deletes them, and they do not appear on your other devices. Anyone who uses this browser can see them. The search box opens Google with your words and your type of business, never its name. When you ask Penny, your words, your type of business and your next dates go to Groq, the AI service that writes her answers. The business name and amounts are not sent unless you type them.' : 'Your businesses are saved under your own sign-in. Other people who use this app cannot see them in it. The people who run your team’s Google Cloud project can reach the database. When you use the assistant, your business answers go to Claude. Web searches use your question only.'} Never enter Social Security numbers, bank details or passwords.</p><button className="btn-2 mt-4" onClick={() => download('my-business.json', JSON.stringify(b, null, 2)).then(() => setMsg('Saved.'), (e) => setMsg(e.message ?? 'The download was cancelled.'))}>Download this business</button></section>
     <section className="panel border-red/30 p-6"><h2>Delete</h2><p className="mb-3 mt-1 text-sm">Removes this business{__LOCAL__ ? ' from this browser' : ' from your account'}.</p><DeleteBusiness id={id} name={b.name} onDone={() => go('/businesses', true)} /></section>{__MINT__ && <p className="text-sm text-muted">{DISCLAIMER} Covers the IRS and Washington State only. City and county rules, health permits, immigration and other states are not covered. Not affiliated with any government agency.</p>}{msg && <p role="status" className="text-sm">{msg}</p>}</div>;
 }
 
@@ -198,5 +199,7 @@ function App() {
     <div className="min-w-0"><div className="sticky top-0 z-10 flex min-h-14 items-center gap-3 border-b border-line bg-paper px-4 py-2 sm:px-6">{r.path !== `/b/${b.id}` ? <button type="button" className="btn-2 !min-h-10 !px-3" onClick={() => goBack(`/b/${b.id}`)}><span aria-hidden>‹</span> Back</button> : <span className="text-sm font-semibold text-muted">Home</span>}{r.path !== `/b/${b.id}` && <DeadlineChip id={b.id} />}</div>
     <main id="main" tabIndex={-1} className="mx-auto w-full max-w-5xl px-4 py-5 outline-none sm:px-6">{b.name.startsWith('Demo:') && r.path === `/b/${b.id}` && <p className="mb-4 rounded-md bg-amber-wash px-3 py-2 text-sm text-amber">Example business with made-up answers. Delete it in Settings when you are done.</p>}{toast && <p role="alert" className="mb-5 rounded-md bg-red-wash px-4 py-2 text-sm text-red">{toast}</p>}{body}<p className="mt-10 border-t border-line pt-4 text-xs text-muted">{DISCLAIMER} {SCOPE_NOTE}</p></main></div></div>;
 }
-createRoot(document.getElementById('app')!).render(<App />);
+/** Penny sits beside every screen, so a chat stays open while the owner moves around. */
+function WithPenny() { useStore(); return <><App />{status().where === 'account' && <Chat />}</>; }
+createRoot(document.getElementById('app')!).render(__LOCAL__ ? <WithPenny /> : <App />);
 void load();

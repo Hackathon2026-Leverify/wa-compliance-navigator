@@ -3,6 +3,10 @@
   command = "npm run build:site"
   publish = "dist/site"
 
+# The chat helper. Its key, GROQ_API_KEY, is set on Netlify's own site and never here.
+[functions]
+  directory = "dist/functions"
+
 [build.environment]
   NODE_VERSION = "24"
 
