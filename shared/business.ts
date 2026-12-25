@@ -7,7 +7,15 @@ export interface TaskNote { status?: 'open' | 'completed' | 'not_needed'; notes?
 export interface ChatMsg { id: string; role: 'user' | 'assistant'; content: string; citations: { source_url: string; title: string; locator: string | null; kind: string; retrieved_at: string | null }[]; at: string }
 export interface Biz { id: string; name: string; profile: any; tracking_start: string; /** The day it was added, kept when the owner counts from an earlier day. */ added?: string; tasks: Record<string, TaskNote>; custom: { id: string; title: string; due_date: string; kinds: string[]; period_label: string | null }[]; done: Record<string, { done: boolean; issued_on: string | null; expires_on: string | null }>; chat: ChatMsg[]; updated: string }
 /** Progress on starting a business that does not exist yet. */
-export interface StartNote { type: string | null; done: Record<string, string[]> }
+export interface StartNote { type: string | null; done: Record<string, string[]>; /** One for each new business the person is setting up. */ plans?: Plan[]; /** Plans that were deleted, so an older window cannot bring them back. */ gone?: string[] }
+/** A new business that is still being set up: the answers, and the steps that are ticked. */
+export interface Plan { id: string; /** The owner's own name for it. */ name?: string; /** The answers, as in the address of the plan page. */ pick: string; done: Record<string, string[]>; updated: string; /** The saved business it became. */ opened?: string }
+/** Joins two copies of the notes. For each plan the newer copy wins, and a deleted plan stays deleted. */
+export function mergeStart(cur: StartNote | null, next: StartNote): StartNote {
+  const gone = [...new Set([...(cur?.gone ?? []), ...(next.gone ?? [])])].slice(-300), all = new Map<string, Plan>();
+  for (const p of [...(cur?.plans ?? []), ...(next.plans ?? [])]) { const old = all.get(p.id); if (!gone.includes(p.id) && (!old || p.updated >= old.updated)) all.set(p.id, p); }
+  return { type: next.type, done: next.done, plans: [...all.values()].slice(0, 100), gone };
+}
 
 /** The business's answers in the shape the rules engine reads. */
 export function rowsOf(b: Biz): ProfileRows {
@@ -27,7 +35,8 @@ export const bizInput = z.object({
   custom: z.array(z.object({ id: text(100), title: text(300), due_date: day, kinds, period_label: text(200).nullable() })).max(500),
   done: z.record(key, z.object({ done: z.boolean(), issued_on: day.nullable(), expires_on: day.nullable() })), chat: z.array(chatMsg).max(24),
 });
-export const startInput = z.object({ type: text(1000).nullable(), done: z.record(key, z.array(text(60)).max(100)) });
+const ticked = z.record(key, z.array(text(60)).max(100)), planId = z.string().regex(/^p[0-9a-f]{16}$/);
+export const startInput = z.object({ type: text(1000).nullable(), done: ticked, plans: z.array(z.object({ id: planId, name: z.string().trim().max(100).optional(), pick: text(1000), done: ticked, updated: text(40), opened: businessId.optional() })).max(100).optional(), gone: z.array(planId).max(300).optional() });
 export const askInput = z.object({ question: z.string().trim().min(1).max(2000), live: z.boolean(), short: z.boolean().default(false), topic: z.enum(Object.keys(GUIDES) as [string, ...string[]]).optional() });
 /** The answers on the plan page. Everything else about the plan is worked out again on the server. */
 export const planInput = z.object({ type: text(10), kind: text(200), staff: z.string().regex(/^\d{0,6}$/).optional(), many: text(1).optional(), began: day.optional(), sales: z.string().regex(/^\d{0,13}(\.\d+)?$/).optional(), pay: z.string().regex(/^\d{0,13}(\.\d+)?$/).optional() });

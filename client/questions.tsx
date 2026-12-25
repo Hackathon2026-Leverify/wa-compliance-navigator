@@ -5,7 +5,7 @@ import { fmtRate } from './components/ui';
 import { rateOn, RATES, today } from '@shared/repository';
 import { go } from './route';
 import { iconFor, planHref, type Pick } from './start';
-import { saveStart, startNote } from './store';
+import { newId, saveStart, startNote } from './store';
 
 /** A company as people name it. S and C are both corporations, taxed in different ways. */
 export const companyName = (t: StartType, tax?: string) => (t === 'corp' ? (tax === 's' ? 'S corporation' : 'C corporation') : START[t].name);
@@ -26,9 +26,9 @@ export function Questions({ q, t, k }: { q: Pick; t: StartType; k: Kind }) {
     { id: 'sales', title: 'What sales do you expect in a year?', help: 'This decides how often you file the Washington tax return.', bad: () => (unsure || money(sales) > 0 || sales.trim() === '0' ? '' : 'Enter a guess, or choose Not sure yet.'), body: <div className="flex flex-wrap items-end gap-3"><label className="block w-56"><span>Yearly sales ($)</span><input inputMode="decimal" value={sales} onChange={(e) => { setSales(e.target.value); setUnsure(false); }} /></label><Option on={unsure} title="Not sure yet" pick={() => { setUnsure(true); setSales(''); }} />{unsure && <p className="w-full text-sm text-muted">Dates for the Washington tax return will be missing until you add this.</p>}</div> });
   const show = () => {
     for (const x of list) { const b = x.bad(); if (b) { setWrong([x.id, b]); document.getElementById(`q-${x.id}`)?.scrollIntoView({ block: 'center' }); return; } }
-    const p: Pick = { kind: q.kind, type: t, staff: hire ? String(Number(staff)) : '0', many: t === 'llc' && many ? '1' : undefined, pay: pays ? String(money(pay)) : '0', began, sales: unsure ? undefined : String(money(sales)) }, h = planHref(p);
+    const p: Pick = { id: q.id ?? newId(), kind: q.kind, type: t, staff: hire ? String(Number(staff)) : '0', many: t === 'llc' && many ? '1' : undefined, pay: pays ? String(money(pay)) : '0', began, sales: unsure ? undefined : String(money(sales)) }, h = planHref(p);
     // A new plan starts with nothing ticked. Changing answers keeps what is done.
-    void saveStart({ type: h.split('?')[1], done: { ...(edit ? startNote().done : {}), ...(t === 'llc' || t === 'corp' ? { [`${t}-tax`]: [tax] } : {}) } }).catch(() => undefined); go(h, edit);
+    void saveStart({ type: h.split('?')[1], done: { ...(edit ? startNote().done : {}), ...(t === 'llc' || t === 'corp' ? { [`${t}-tax`]: [tax] } : {}) } }, p.id).catch(() => undefined); go(h, edit);
   };
   return <div className="mx-auto max-w-3xl"><header className="mb-6 flex items-center gap-4"><span aria-hidden className="grid size-14 shrink-0 place-items-center rounded-xl bg-teal text-white"><KI size={30} /></span><div><h1>A few questions</h1><p className="text-muted">{companyName(t, tax)}, {k.name}. <a href="/create">Change</a></p></div></header>
     <form noValidate onSubmit={(e) => { e.preventDefault(); show(); }}><ol className="space-y-4">{list.map((x, i) => <li key={x.id} id={`q-${x.id}`}><section data-card="" role="group" aria-label={x.title} className="bg-white p-5"><h2 className="flex gap-3 !text-[1.3rem]"><span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-full bg-teal font-sans text-base font-bold text-white">{i + 1}</span><span className="pt-0.5">{x.title}</span></h2><div className="mt-3 sm:pl-11">{x.help && <p className="mb-3 text-sm text-muted">{x.help}</p>}{x.body}{wrong?.[0] === x.id && x.bad() && <p role="alert" className="mt-3 rounded-lg bg-red-wash px-3 py-2 text-sm text-red">{x.bad()}</p>}</div></section></li>)}</ol>

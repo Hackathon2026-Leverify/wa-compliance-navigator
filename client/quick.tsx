@@ -5,7 +5,7 @@ import { kindOf } from '@shared/knowledge/kinds';
 import { FACT_LABELS } from '@shared/engine/facts';
 import { saveBusiness, setFact } from './actions';
 import { go } from './route';
-import { biz, startNote } from './store';
+import { biz, editPlan, planName, startNote } from './store';
 
 const BASES: [string, string, string, LucideIcon][] = [['sole', 'Sole proprietor', 'Just you', User], ['llc', 'LLC', 'One or more owners', ShieldCheck], ['gp', 'Partnership', 'Two or more owners', Users], ['corp', 'Corporation', 'Has shares', Building2]];
 /** Eight saved types, asked as three small questions. */
@@ -23,7 +23,7 @@ const box = (on: boolean) => `flex cursor-pointer rounded-md border has-focus-vi
 /** The whole setup on one page. Used again to edit the answers. */
 export function QuickSetup({ id, begin, tax: picked, kind: idea, staff: hire, plan: idea2 }: { plan?: Record<string, string>; id?: string; begin?: string; tax?: string; kind?: string; staff?: string }) {
   const p = id ? biz(id)!.profile : { activities: [], locations: [], owners: [], registrations: [], sales_channels: [], tax: {} }, was = activity(p.sub_industry)?.name ?? '', plan = id ? null : kindOf(idea, activity);
-  const [name, setName] = useState(p.name ?? ''), [parts, setParts] = useState(() => (begin && !id ? [begin, begin === 'llc' && idea2?.kind ? (idea2.many ? '2' : '1') : '', picked === 's' ? 'yes' : picked === 'c' ? (begin === 'corp' ? 'no' : 'c') : picked === 'std' ? 'no' : ''] as [string, string, string] : split(typeOf(p)))), [step, setStep] = useState(1), [kind, setKind] = useState(was || plan?.activity || ''), [sells, setSells] = useState<string[]>(was === 'Consumer Goods' ? sellsOf(p) : plan?.sells ?? []), [staff, setStaff] = useState<string>(p.has_employees === false ? '0' : !id && hire ? hire : String(p.employee_count ?? '')), [sales, setSales] = useState<string>(String(p.wa_gross_receipts ?? idea2?.sales ?? '')), [began, setBegan] = useState<string>(p.formation_date ?? idea2?.began ?? ''), lic = p.registrations.find((r: any) => r.code === 'license')?.status, [reg, setReg] = useState<boolean | null>(lic === 'yes' ? true : lic === 'no' ? false : plan ? (startNote().done[begin ?? ''] ?? []).includes('license') : null), [full, setFull] = useState(!plan), [err, setErr] = useState(''), [busy, setBusy] = useState(false);
+  const [name, setName] = useState(p.name ?? (idea2?.id ? planName(idea2.id) : '')), [parts, setParts] = useState(() => (begin && !id ? [begin, begin === 'llc' && idea2?.kind ? (idea2.many ? '2' : '1') : '', picked === 's' ? 'yes' : picked === 'c' ? (begin === 'corp' ? 'no' : 'c') : picked === 'std' ? 'no' : ''] as [string, string, string] : split(typeOf(p)))), [step, setStep] = useState(1), [kind, setKind] = useState(was || plan?.activity || ''), [sells, setSells] = useState<string[]>(was === 'Consumer Goods' ? sellsOf(p) : plan?.sells ?? []), [staff, setStaff] = useState<string>(p.has_employees === false ? '0' : !id && hire ? hire : String(p.employee_count ?? '')), [sales, setSales] = useState<string>(String(p.wa_gross_receipts ?? idea2?.sales ?? '')), [began, setBegan] = useState<string>(p.formation_date ?? idea2?.began ?? ''), lic = p.registrations.find((r: any) => r.code === 'license')?.status, [reg, setReg] = useState<boolean | null>(lic === 'yes' ? true : lic === 'no' ? false : plan ? (startNote().done[begin ?? ''] ?? []).includes('license') : null), [full, setFull] = useState(!plan), [err, setErr] = useState(''), [busy, setBusy] = useState(false);
   const [base, count, scorp] = parts, type = join(base, count, scorp), all = Boolean(id) || !full, part = (i: number, v: string) => setParts((o) => { const n = [...o] as [string, string, string]; n[i] = v; return n; });
   const act = activity(kind), goods = kind === 'Consumer Goods';
   async function submit(e: FormEvent) {
@@ -43,7 +43,7 @@ export function QuickSetup({ id, begin, tax: picked, kind: idea, staff: hire, pl
       ...(same && id ? {} : { ...what, industry_code: CONTRACTOR.includes(kind) ? 'construction' : MAYBE_CONTRACTOR.includes(kind) ? null : goods ? 'ecommerce' : 'other' }),
       registrations: reg === (lic === 'yes') && lic ? p.registrations : [...p.registrations.filter((r: any) => !set.some((x) => x.code === r.code)), ...set],
       tax: { ...p.tax, federal_tax_class: tax, s_election_filed: tax === 's_corp' ? true : p.tax.s_election_filed === true ? null : p.tax.s_election_filed ?? null, ...(n ? {} : { irs_deposit_schedule: null, irs_payroll_form: null, futa_over_500: null }) } };
-    const r = await saveBusiness(plan && idea2?.pay !== undefined ? { ...next, uses_contractors: Number(idea2.pay) > 0, max_contractor_payment: Number(idea2.pay) } : next, id); setBusy(false); if (r.error) setErr(r.error); else go(`/b/${r.id}`);
+    const r = await saveBusiness(plan && idea2?.pay !== undefined ? { ...next, uses_contractors: Number(idea2.pay) > 0, max_contractor_payment: Number(idea2.pay) } : next, id); setBusy(false); if (r.error) setErr(r.error); else { if (!id && idea2?.id && r.id) void editPlan(idea2.id, { opened: r.id }).catch(() => undefined); go(`/b/${r.id}`); }
   }
   const note = 'mt-1 block text-xs text-muted';
   return <form onSubmit={submit} noValidate className="space-y-4">

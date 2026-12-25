@@ -1,6 +1,9 @@
 import { api, ApiError, FAILED } from './api';
-import type { Biz, ChatMsg, StartNote, TaskNote } from '@shared/business';
-export type { Biz, ChatMsg, StartNote, TaskNote };
+import type { Biz, ChatMsg, Plan, StartNote, TaskNote } from '@shared/business';
+import { accountMode, leave, ready, signedIn } from './account';
+import { clearHere, leftHere } from './browser';
+import { go, here } from './route';
+export type { Biz, ChatMsg, Plan, StartNote, TaskNote };
 export interface Me { email: string; name: string; assistant: 'none' | 'basic' | 'search' }
 
 let list: Biz[] = [], where: 'loading' | 'signin' | 'account' | 'error' = 'loading', problem = '', person: Me | null = null;
@@ -18,9 +21,10 @@ const confirmed = new Map<string, string>(), queue = new Map<string, Promise<voi
 export async function load() {
   where = 'loading'; problem = ''; changed();
   try {
+    if (__LOCAL__) { await ready(); if (accountMode() === 'account' && !(await signedIn())) { person = null; list = []; begun = NONE; where = 'signin'; changed(); return; } }
     person = await api<Me>('/me');
     const [all, note] = await Promise.all([api<Biz[]>('/businesses'), api<StartNote>('/start')]);
-    list = all; begun = note; confirmed.clear(); for (const b of all) confirmed.set(b.id, b.updated);
+    list = all; begun = tidyStart(note); confirmed.clear(); for (const b of all) confirmed.set(b.id, b.updated);
     where = 'account';
   } catch (e) {
     if (e instanceof ApiError && e.status === 401) { person = null; list = []; where = 'signin'; }
@@ -28,7 +32,7 @@ export async function load() {
   }
   changed();
 }
-export async function signOut() { await api('/auth/logout', { method: 'POST' }); person = null; list = []; begun = { type: null, done: {} }; where = 'signin'; changed(); }
+export async function signOut() { if (__LOCAL__) await leave(); else await api('/auth/logout', { method: 'POST' }); person = null; list = []; begun = NONE; where = 'signin'; changed(); }
 
 /** Saves one business. Writes for the same business wait for each other, so an older copy cannot win. */
 export function save(id: string, edit: (b: Biz) => void, isNew?: Biz): Promise<void> {
@@ -47,8 +51,43 @@ export function save(id: string, edit: (b: Biz) => void, isNew?: Biz): Promise<v
     throw new Error(e instanceof ApiError && [400, 401, 409, 412, 413].includes(e.status) ? e.message : FAILED);
   });
 }
-/** Progress on starting a business that does not exist yet. Kept beside the businesses, never mixed with them. */
-let begun: StartNote = { type: null, done: {} };
-export const startNote = () => begun;
-export async function saveStart(next: StartNote) { const old = begun; begun = next; changed(); try { await api('/start', { method: 'PUT', body: next }); } catch { if (begun === next) { begun = old; changed(); } throw new Error('That could not be saved. Try again.'); } }
+/** New businesses that are still being set up, each with its own answers and ticks. Kept beside the saved businesses, never mixed with them. */
+const NONE: StartNote = { type: null, done: {} }; let begun: StartNote = NONE;
+export const newId = () => `p${crypto.randomUUID().replaceAll('-', '').slice(0, 16)}`;
+const whole = (pick: string | null) => /(^|&)staff=/.test(pick ?? ''), clean = (pick: string) => { const q = new URLSearchParams(pick); for (const k of ['id', 'view', 'g', 's', 'edit']) q.delete(k); return String(q); };
+/** An earlier version kept one unfinished plan. It becomes the first in the list. */
+const tidyStart = (n: StartNote): StartNote => (n.type && whole(n.type) ? { ...n, type: null, done: {}, plans: [...(n.plans ?? []), { id: newId(), pick: clean(n.type), done: n.done, updated: new Date().toISOString() }] } : n);
+export const plans = (): Plan[] => (begun.plans ?? []).filter((p) => !p.opened);
+/** The owner's own name for a plan, if they gave one. */
+export const planName = (id: string) => begun.plans?.find((p) => p.id === id)?.name ?? '';
+/** The plan on the screen, from the address. */
+const openPlan = () => (['/start', '/onboarding'].includes(here().path) ? new URLSearchParams(here().query).get('id') ?? undefined : undefined);
+export const startNote = (id = openPlan()): StartNote => { const p = id && begun.plans?.find((x) => x.id === id); return p ? { type: p.pick, done: p.done } : { type: begun.type, done: begun.done }; };
+let saving: Promise<unknown> = Promise.resolve();
+async function keepStart(edit: (n: StartNote) => StartNote) {
+  const old = begun, next = (begun = edit(begun)); changed();
+  const p = saving.catch(() => undefined).then(() => api<StartNote | undefined>('/start', { method: 'PUT', body: begun })); saving = p;
+  try { const all = await p; if (all && begun === next) { begun = all; changed(); } } catch { if (begun === next) { begun = old; changed(); } throw new Error('That could not be saved. Try again.'); }
+}
+const put = (p: Plan) => (n: StartNote): StartNote => ({ ...n, plans: [...(n.plans ?? []).filter((x) => x.id !== p.id), { ...p, updated: new Date().toISOString() }] });
+/** Saves the answers and ticks of a plan. A finished set of answers with no plan yet starts a new one. */
+export function saveStart(next: StartNote, id = openPlan()): Promise<void> {
+  const old = begun.plans?.find((p) => p.id === id); if (!old && !whole(next.type)) return keepStart((n) => ({ ...n, type: next.type, done: next.done }));
+  const key = old ? old.id : id && !begun.gone?.includes(id) && /^p[0-9a-f]{16}$/.test(id) ? id : newId(), p: Plan = { ...old, id: key, pick: clean(next.type ?? old!.pick), done: next.done, updated: '' };
+  const done = keepStart((n) => ({ ...put(p)(n), type: null, done: {} })), r = here();
+  if (r.path === '/start' && whole(r.query) && new URLSearchParams(r.query).get('id') !== key) { const q = new URLSearchParams(r.query); q.set('id', key); go(`/start?${q}`, true); }
+  return done;
+}
+export const editPlan = (id: string, change: Partial<Plan>) => { const p = begun.plans?.find((x) => x.id === id); return p ? keepStart(put({ ...p, ...change })) : Promise.resolve(); };
+export const removePlan = (id: string) => keepStart((n) => ({ ...n, plans: (n.plans ?? []).filter((p) => p.id !== id), gone: [...(n.gone ?? []), id] }));
+
+/** Businesses made in this browser before the person signed up. */
+export const waiting = () => { if (!__LOCAL__ || accountMode() !== 'account') return null; const d = leftHere(); return d ? { count: Object.keys(d.businesses).length + (tidyStart(d.start).plans ?? []).length } : null; };
+/** Moves them into the account. They leave this browser only after every one is saved. */
+export async function moveIn() {
+  const d = leftHere(); if (!d) return;
+  for (const b of Object.values(d.businesses)) try { const r = await api<{ updated: string }>('/businesses', { method: 'POST', body: b }); confirmed.set(b.id, r.updated); if (!biz(b.id)) list = [...list, b]; } catch (e) { if (!(e instanceof ApiError && e.code === 'exists')) throw new Error('Not everything could be moved. Nothing was lost. Try again.'); }
+  await keepStart((n) => ({ ...n, plans: [...(n.plans ?? []), ...(tidyStart(d.start).plans ?? [])] })); clearHere(); changed();
+}
+export const forgetHere = () => { clearHere(); changed(); };
 export async function remove(id: string) { await (queue.get(id) ?? Promise.resolve()).catch(() => undefined); await api(`/businesses/${id}`, { method: 'DELETE' }); confirmed.delete(id); queue.delete(id); list = list.filter((b) => b.id !== id); changed(); }

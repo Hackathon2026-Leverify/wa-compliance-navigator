@@ -7,6 +7,8 @@ const read = () => { const h = location.hash.slice(1); return parse(h.startsWith
 let route = read(), depth: number = history.state?.depth ?? 0;
 const subs = new Set<() => void>(), tell = () => subs.forEach((f) => f());
 addEventListener('popstate', () => { depth = history.state?.depth ?? 0; route = read(); tell(); });
+/** The address now, for code that is not on a screen. */
+export const here = () => route;
 export const useRoute = () => useSyncExternalStore((f: () => void) => { subs.add(f); return () => { subs.delete(f); }; }, () => route);
 export function go(href: string, replace = false) {
   const next = parse(href, route), same = next.path === route.path && next.query === route.query;

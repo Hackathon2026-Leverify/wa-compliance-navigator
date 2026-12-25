@@ -28,6 +28,15 @@ Tests: `npm test` (rules and API), `npm run test:e2e` (browser, after `npx playw
 ## Netlify
 Connect the repository. `netlify.toml` sets the build command (`npm run build:site`) and the folder (`dist/site`), so leave those boxes in Netlify alone.
 
+### Sign-up and saved businesses
+Until sign-up is switched on, everything stays in the visitor's browser and nothing changes for them.
+
+1. In Netlify open the site > Project configuration > Identity > Enable Identity. No new deploy is needed.
+2. Registration: keep it Open. Netlify emails new people a link to confirm their address.
+3. For a "Continue with Google" button, add Google under External providers.
+
+Netlify Identity keeps the passwords. Businesses are kept in Netlify Blobs, in one folder per person. The server part is `netlify/data.ts`; it asks Identity who is signed in for every request. Reminders are shown in the app and can be added to a calendar. The app does not send email reminders.
+
 ### Penny, the chat helper
 Penny answers with a free Groq model, from the guides in `shared/knowledge` only. Her server part is `netlify/chat.ts`; what she knows is put together in `shared/helper.ts`.
 

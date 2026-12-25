@@ -27,7 +27,7 @@ export function usualDue(s: DeadlineSpec): string {
   const m = MON[s.due.monthsAfter - 1]; return `Every year: ${m} ${s.due.day === 'last' ? 31 : s.due.day}`;
 }
 /** What the owner told us at the start. `staff` is a number of people. */
-export interface Pick { /** Most paid to one contractor in a year, 0 for none. */ pay?: string; type?: string; kind?: string; staff?: string; many?: string; began?: string; sales?: string; edit?: string; /** What is open on the plan: a heading, a group in it, and one item. */ view?: string; g?: string; s?: string }
+export interface Pick { /** The saved plan these answers belong to. */ id?: string; /** Most paid to one contractor in a year, 0 for none. */ pay?: string; type?: string; kind?: string; staff?: string; many?: string; began?: string; sales?: string; edit?: string; /** What is open on the plan: a heading, a group in it, and one item. */ view?: string; g?: string; s?: string }
 export const planHref = (p: Pick) => `/start?${new URLSearchParams(Object.entries(p).filter(([, v]) => v) as [string, string][])}`;
 export const known = (n: string) => activity(n);
 export const read = (p: Pick) => ({ t: p.type && p.type in START ? (p.type as StartType) : null, k: kindOf(p.kind, known) });

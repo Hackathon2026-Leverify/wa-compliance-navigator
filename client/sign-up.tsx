@@ -1,0 +1,27 @@
+/** The window for signing up, signing in and choosing a new password. */
+import { useState, type FormEvent } from 'react';
+import { Mail } from 'lucide-react';
+import { enter, forgot, hasGoogle, join, needsPassword, setPassword, withGoogle } from './account';
+import { Popup } from './register';
+export type Way = 'up' | 'in' | 'forgot' | 'new';
+const HEAD: Record<Way, [string, string]> = { up: ['Sign up', 'Free. Save every business and see your progress on any device.'], in: ['Sign in', 'Welcome back.'], forgot: ['Forgot your password?', 'We email you a link to choose a new one.'], new: ['Choose a new password', 'Then you are signed in.'] };
+export function SignUp({ way: first, note, onClose, onDone }: { way: Way; /** Why the window opened, or what went wrong with a link. */ note?: string; onClose: () => void; onDone: () => void }) {
+  const [way, setWay] = useState<Way>(needsPassword() ? 'new' : first), [name, setName] = useState(''), [email, setEmail] = useState(''), [pass, setPass] = useState(''), [show, setShow] = useState(false), [busy, setBusy] = useState(false), [err, setErr] = useState(''), [sent, setSent] = useState<'up' | 'forgot' | null>(null);
+  const turn = (w: Way) => { setWay(w); setErr(''); setPass(''); };
+  async function send(e: FormEvent) {
+    e.preventDefault(); const mail = email.trim(), wrong = way === 'up' && !name.trim() ? 'Enter your name.' : way !== 'new' && !/^\S+@\S+\.\S+$/.test(mail) ? 'Enter your email address.' : (way === 'up' || way === 'new') && pass.length < 10 ? 'Use a password of 10 characters or more.' : way === 'in' && !pass ? 'Enter your password.' : ''; setErr(wrong); if (wrong) return; setBusy(true);
+    try { if (way === 'up') { if (await join(name.trim(), mail, pass)) onDone(); else { setPass(''); setSent('up'); } } else if (way === 'in') { await enter(mail, pass); onDone(); } else if (way === 'forgot') { await forgot(mail); setSent('forgot'); } else { await setPassword(pass); onDone(); } } catch (x) { setErr((x as Error).message); } finally { setBusy(false); }
+  }
+  const [title, sub] = HEAD[way], link = (w: Way, t: string) => <button type="button" className="min-h-10 cursor-pointer font-semibold text-teal-deep underline" onClick={() => turn(w)}>{t}</button>;
+  return <Popup title={title} sub={sub} onClose={onClose}><div className="mx-auto max-w-md">
+    {sent ? <div role="status" className="py-4 text-center"><span aria-hidden className="mx-auto grid size-16 place-items-center rounded-full bg-teal text-white"><Mail size={30} /></span><h3 className="mt-4 !text-xl">Check your email</h3><p className="mt-2">{sent === 'up' ? <>We sent a link to <strong className="break-words">{email.trim()}</strong>. Open it to finish signing up.</> : <>If <strong className="break-words">{email.trim()}</strong> has an account, a link is on its way.</>}</p><p className="mt-2 text-sm text-muted">Nothing after a few minutes? Look in your spam folder.</p><button type="button" className="btn-2 mt-5" onClick={() => { setSent(null); turn('in'); }}>Back to sign in</button></div>
+    : <form noValidate onSubmit={(e) => void send(e)} className="space-y-4">{note && <p className="rounded-lg bg-[#fff4d6] px-4 py-3">{note}</p>}
+      {hasGoogle() && (way === 'up' || way === 'in') && <><button type="button" className="btn-2 w-full !min-h-12 !text-base" onClick={() => withGoogle()}>Continue with Google</button><p className="flex items-center gap-3 text-sm text-muted before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">or use your email</p></>}
+      {way === 'up' && <label className="block"><span>Your name</span><input name="name" autoComplete="name" maxLength={100} value={name} onChange={(e) => setName(e.target.value)} /></label>}
+      {way !== 'new' && <label className="block"><span>Email</span><input name="email" type="email" autoComplete="email" maxLength={200} value={email} onChange={(e) => setEmail(e.target.value)} /></label>}
+      {way !== 'forgot' && <div><label className="block"><span>{way === 'new' ? 'New password' : 'Password'}</span><input name="password" type={show ? 'text' : 'password'} autoComplete={way === 'in' ? 'current-password' : 'new-password'} maxLength={100} value={pass} onChange={(e) => setPass(e.target.value)} aria-describedby={way === 'in' ? undefined : 'pass-rule'} /></label>{way !== 'in' && <p id="pass-rule" className="mt-1 text-sm text-muted">10 characters or more.</p>}<label className="mt-1 flex min-h-9 w-fit cursor-pointer items-center gap-2 text-sm"><input type="checkbox" className="size-4 accent-teal" checked={show} onChange={(e) => setShow(e.target.checked)} /><span className="!m-0 !font-normal">Show password</span></label></div>}
+      {err && <p role="alert" className="rounded-md bg-red-wash px-4 py-3 text-sm text-red">{err}</p>}
+      <button className="btn w-full !min-h-12 !text-base" disabled={busy}>{busy ? 'One moment…' : way === 'up' ? 'Sign up' : way === 'in' ? 'Sign in' : way === 'forgot' ? 'Send me the link' : 'Save password'}</button>
+      {way !== 'new' && <div className="flex flex-wrap items-center justify-between gap-x-4 text-sm">{way === 'up' ? <p>Already have an account? {link('in', 'Sign in')}</p> : <p>New here? {link('up', 'Sign up')}</p>}{way === 'in' && link('forgot', 'Forgot password?')}{way === 'forgot' && link('in', 'Back to sign in')}</div>}
+      {way === 'up' && <p className="text-sm text-muted">Your businesses are saved in your own account. Other people who use this app cannot see them.</p>}</form>}</div></Popup>;
+}
