@@ -12,6 +12,7 @@
     "start": "node --enable-source-maps dist/server.js",
     "dev": "npm run build && node --env-file=.env --enable-source-maps dist/server.js",
     "local": "npm run build && tsx scripts/local.ts",
+    "local:site": "npm run build:site && tsx scripts/local-site.ts",
     "db": "npx -y firebase-tools@15 emulators:start --only firestore --project demo-wacn",
     "typecheck": "tsc --noEmit",
     "test": "npm run build && vitest run",
