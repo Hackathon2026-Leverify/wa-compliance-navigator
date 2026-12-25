@@ -35,7 +35,7 @@ Penny answers with a free Groq model, from the guides in `shared/knowledge` only
 2. In Netlify open the site > Project configuration > Environment variables > Add a variable. Key: `GROQ_API_KEY`. Value: the key. Tick "Contains secret values" if it is offered.
 3. Deploys > Trigger deploy. A new key works only after a new deploy.
 
-Never put the key in the code, in GitHub or in a chat. Without a key, or when the free limit is used up, Penny shows the matching guide instead. She tries `openai/gpt-oss-120b`, then `openai/gpt-oss-20b`; `GROQ_MODEL` puts another model first. One visitor can ask 12 questions a minute.
+Never put the key in the code, in GitHub or in a chat. Without a key, or when the free limit is used up, Penny shows the matching guide instead. `openai/gpt-oss-120b` writes each answer and `openai/gpt-oss-20b` checks it against the guides. An answer with a figure or a claim that is not in the guides is held back, and Penny apologizes instead. One visitor can ask 12 questions a minute.
 
 This version is pages only: no sign-in, and each visitor's data stays in their own browser. Questions to Claude are off, because a plain file host has nowhere safe to keep the API key. The search box finds steps in the visitor's own plan and opens a Google search limited to irs.gov and wa.gov. For sign-in, a shared database and Claude, use Google Cloud below.
 

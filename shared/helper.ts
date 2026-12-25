@@ -104,7 +104,7 @@ function spell(w: string): string {
   for (let n = 1; n <= most; n++) { const hit = [...rare].filter(([x]) => x.length > 3 && x[0] === w[0] && near(w, x, n)).sort((a, b) => b[1] - a[1])[0]; if (hit) return hit[0]; }
   return w;
 }
-const terms = (t: string) => { indexed(); return [...new Set(split(t).filter((w) => !SKIP.has(w) && (w.length > 1 || /\d/.test(w))).flatMap((w) => [w, ...(SAME[w] ?? [])]).map((w) => spell(stem(w))))]; };
+const terms = (t: string) => { indexed(); return [...new Set(split(t).filter((w) => !SKIP.has(w) && (w.length > 1 || /\d/.test(w))).flatMap((w) => (SAME[w] ? [...(rare.has(stem(w)) ? [w] : []), ...SAME[w]] : [w])).map((w) => spell(stem(w))))]; };
 let index: { c: Card; title: Set<string>; also: Set<string>; body: Set<string> }[] | null = null; const rare = new Map<string, number>();
 function indexed() {
   if (index) return index;
@@ -113,11 +113,16 @@ function indexed() {
   return index;
 }
 const APP_WORDS = /\b(app|website|site|software|tool|page|screen|menu|button|penny|search (bar|box)|you)\b/i;
+/** Common questions, and the guide that answers each. */
+const ROUTES: [RegExp, string][] = [
+  [/\b(which|what|best|right|choose)\b.*\b(company|business) (type|structure)|\bllc or (a )?corp|\bwhich (company|structure)\b/i, 'company.types'], [/\bhow much\b.*\b(llc|corporation|company|partnership)\b.*\bcost|\bcost of (an? )?(llc|corporation)/i, 'company.types'],
+  [/^\s*(what|which) (taxes|returns)\b.*\b(i|my|me|llc|corporation|partnership|proprietor)\b/i, 'company.taxes'], [/\b(do|start|begin) first\b|\bfirst step\b|\bwhere do i (start|begin)\b/i, 'company.first'], [/\b(before|when|if) i (hire|have (staff|employees))\b|\bhire (my |an? )?(first )?(employee|someone|staff)|\bmulazim rakh/i, 'company.hiring'],
+];
 /** The cards that fit a question, best first. */
-export function find(question: string, take = 4): { c: Card; score: number }[] {
+export function find(question: string, take = 4): { c: Card; score: number; /** How much of the question the card speaks to, 0 to 1. */ share: number }[] {
   const all = indexed(), ask = terms(question), agency = AGENCIES.filter((a) => ask.includes(stem(a.short.toLowerCase()))).map((a) => `agency.${a.id}`), whose = !/\b(how (to|do i|can i)|steps?|regist\w+|due|deadline|kaise)\b/i.test(question);
-  const app = APP_WORDS.test(question), means = /^\s*(what('?s| is| are| does)|define)\b|\bmeans?\b|\bmatlab\b|\bkya (hai|hota)\b/i.test(question);
-  return all.map(({ c, title, also, body }) => ({ c, score: (c.key.startsWith('agency.') ? (!agency.includes(c.key) ? 0.4 : whose ? 2 : 1) : app && c.key.startsWith('app.') ? 1.6 : means && c.of ? 1.25 : 1) * ask.reduce((s, w) => s + (title.has(w) ? 3 : also.has(w) ? 2 : body.has(w) ? 1 : 0) * Math.log(1 + all.length / (rare.get(w) ?? all.length)), 0) })).filter((x) => x.score > 1.5).sort((a, b) => b.score - a.score || Number(b.c.key.endsWith('.file')) - Number(a.c.key.endsWith('.file'))).slice(0, take);
+  const named = AGENCIES.filter((a) => terms(question).includes(stem(a.short.toLowerCase()))), route = named.length ? undefined : ROUTES.find(([q]) => q.test(question))?.[1], app = APP_WORDS.test(question), means = /^\s*(what('?s| is| are| does)|define)\b|\bmeans?\b|\bmatlab\b|\bkya (hai|hota)\b/i.test(question);
+  return all.map(({ c, title, also, body }) => ({ c, share: route === c.key ? 1 : ask.filter((w) => title.has(w) || also.has(w) || body.has(w)).length / (ask.length || 1), score: (route === c.key ? 40 : 0) + (c.key.startsWith('agency.') ? (!agency.includes(c.key) ? 0.4 : whose ? 2 : 1) : app && c.key.startsWith('app.') ? 1.6 : means && c.of ? 1.25 : 1) * ask.reduce((s, w) => s + (title.has(w) ? 3 : also.has(w) ? 2 : body.has(w) ? 1 : 0) * Math.log(1 + all.length / (rare.get(w) ?? all.length)), 0) })).filter((x) => x.score > 1.5).sort((a, b) => b.score - a.score || Number(b.c.key.endsWith('.file')) - Number(a.c.key.endsWith('.file'))).slice(0, take);
 }
 /** One card as text. Every step is named; the steps closest to the question come in full, as far as there is room. */
 export function cardText(c: Card, question: string, room: number): string {
@@ -142,12 +147,12 @@ export function brief(a: Ask): { system: string; used: Card[] } {
 
 How to answer
 - Use only the parts WHO HANDLES WHAT, APP, CARDS and READER below. They are your only knowledge. Never add a rate, date, fee, limit, form line, law or web address from memory.
-- If they do not answer it, say you do not have that in this app and name the agency to ask. City rules, other states, immigration and personal tax are outside this app.
+- NEVER GUESS. If these parts do not clearly answer the question, or you are not sure, start with “Sorry” and say you do not have that in this app. Then name the agency to ask, if it is listed. Write nothing else: no related facts, no general knowledge. A short apology is always better than a wrong answer. City rules, other states, immigration and personal tax are outside this app.
 - Answer the question that was asked. For a question about the app, its screens, or you, use APP first, and do not give the steps for a tax or a registration instead. For a greeting or thanks, reply in one short friendly line.
 - If the question is unclear, say what you understood and ask one short question.
 - First one plain sentence that answers the question. Then, only if it helps, up to 6 short numbered steps or bullets. At most 120 words. Everyday words. Explain an official word in a few words.
 - WHO HANDLES WHAT is settled. Never give a tax or a duty to an agency that is not listed with it. If the reader names the wrong agency, say which one is right.
-- Copy numbers and dates exactly. A rate belongs to its dates; say the year. Small sums are fine if you show them.
+- Copy numbers and dates exactly. A rate belongs to its dates; say the year. Do not work out new amounts or dates.
 - The READER list holds this reader's own dates. If something is not on it, say who usually needs it. Do not decide that it does or does not apply to them.
 - Unknown is not "no". If the answer depends on something you do not know, ask one short question.
 - You cannot file, pay or change anything. Never ask for Social Security numbers, bank details or passwords. For choosing a company type, elections, disputes or penalties, suggest a tax professional.
@@ -174,24 +179,36 @@ export function tidy(raw: string, used: Card[]): { text: string; keys: string[] 
   const text = (m ? raw.slice(0, m.index) : raw).replace(/\[([^\]]+)\]\(https?:[^)]*\)/g, '$1').replace(/https?:\/\/\S+/g, '').replace(/\s?\[(?:fed|wa|start|reg|permit|app|company|word|agency)\.[\w.]+\]/g, '').trim();
   return { text, keys: [...new Set((m ? named : used.slice(0, 1).map((c) => c.key)).map((k) => card(k)?.of ?? k))].slice(0, 2) };
 }
-/** Money and percentages in an answer that are in none of the facts it was given, so the reader can be told to check them. */
+/** Money, percentages and dates in an answer that are in none of the facts it was given. One is enough to hold the answer back. */
 export function unproven(text: string, given: string): string[] {
-  const num = (t: string) => (t.match(/\$\s?\d[\d,]*(?:\.\d+)?|\d+(?:\.\d+)?\s?%/g) ?? []).map((x) => x.replace(/[\s,]/g, '').replace(/\.0+(?=%|$)/, '')), have = new Set(num(given));
-  return [...new Set(num(text))].filter((x) => !have.has(x));
+  const all = (t: string) => [...(t.match(/\$\s?\d[\d,]*(?:\.\d+)?|\d+(?:\.\d+)?\s?%/g) ?? []).map((x) => x.replace(/[\s,]/g, '').replace(/\.0+(?=%|$)/, '')), ...[...t.matchAll(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s(\d{1,2})\b/gi)].map((m) => `${m[1].toLowerCase()} ${Number(m[2])}`)], have = new Set(all(given));
+  return [...new Set(all(text))].filter((x) => !have.has(x));
 }
 const nice = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
-export interface Reply { text: string; keys: string[]; check: string[]; from: 'ai' | 'guide' }
+export interface Reply { text: string; keys: string[]; /** Penny does not know, and says so. */ sorry?: true; from: 'ai' | 'guide' }
+/** Other states and countries, and things about the app that its guides do not say. */
+const OTHER = /\b(texas|california|oregon|idaho|florida|new york|nevada|delaware|wyoming|canada|pakistan|india|uk|visa|green card|immigration|weather|bitcoin|crypto|who (made|built|created|owns)|(is|are) (this|the) app free)\b/i;
+const ROMAN = /\b(hai|hain|kya|kaise|karna|karein|mujhe|kitna|kitni|kab|nahi)\b/i;
+/** What Penny says when the guides do not hold the answer, or when an answer could not be confirmed. In the reader's own language where it is easy to tell. */
+export function sorry(question: string, unsure = false): Reply {
+  const near = find(question, 1)[0], keys = near && near.score > 7 && near.share >= 0.5 ? [near.c.of ?? near.c.key] : [], text = /[\u0600-\u06ff]/.test(question) ? 'معذرت، یہ معلومات میرے پاس اس ایپ میں نہیں ہے، اس لیے میں اندازہ نہیں لگاؤں گی۔ براہِ کرم متعلقہ ادارے کی سرکاری ویب سائٹ دیکھیں۔'
+    : ROMAN.test(question) ? 'Maazrat, iska pakka jawab mere paas is app mein nahi hai, is liye main andaza nahi lagaungi. Meherbani karke mutalliqa agency ki official website dekhein.'
+    : unsure ? 'Sorry, I could not confirm that from this app’s guides, so I would rather not guess. Please check the official website, or ask me in different words.' : 'Sorry, I do not have that in this app, so I would rather not guess. I can help with IRS and Washington State registration, taxes, returns and deadlines, and with using this app.';
+  return { text, keys, sorry: true, from: 'guide' };
+}
+/** True when nothing here fits the question, so the model is not even asked. A question in another script, or one that follows an earlier one, still goes to it. */
+export const nothingFits = (a: Ask) => !a.page && !a.past?.length && !a.dates?.length && !/[^\u0000-\u024f\u2000-\u206f]/.test(a.question) && !SMALL_TALK.some(([q]) => q.test(a.question.trim())) && !find(a.question, 1).length;
 const SMALL_TALK: [RegExp, string][] = [[/^(who|what) (are you|can you do|do you (do|know))\b/i, 'I am Penny, the AI helper in this app. Ask me what to register, which taxes to pay, how to file a return, when it is due, or how to use this app.'], [/^(hi+|hello|hey|salam|assalam.*|aoa|good (morning|evening|afternoon))\b[\w\s,]{0,12}[!.?]*$/i, 'Hello! Ask me about registration, taxes, returns or deadlines, or how to use this app.'], [/^(thanks?|thank you|shukriya|ok(ay)?|great)\b[\w\s,]{0,16}[!.?]*$/i, 'You are welcome! Ask me anything else about your business.']];
 /** The answer without the AI model: the best card's own words. */
 export function plainAnswer(a: Ask): Reply {
-  const chat = SMALL_TALK.find(([q]) => q.test(a.question.trim())); if (chat) return { text: chat[1], keys: [], check: [], from: 'guide' };
+  const chat = SMALL_TALK.find(([q]) => q.test(a.question.trim())); if (chat) return { text: chat[1], keys: [], from: 'guide' };
   const top = find(a.question, 2), page = card(a.page), c = top[0]?.score > 4 ? top[0].c : page ?? top[0]?.c;
-  const mine = (a.dates ?? []).filter((d) => card(d.key)); if (mine.length && /deadline|due|next|date|late|kab|akhri/i.test(a.question) && !(top[0]?.score > 7)) return { text: `Your next dates:\n${mine.slice(0, 5).map((d) => `- **${nice(d.due)}**: ${card(d.key)!.title}${d.due < today() ? ' (late)' : ''}`).join('\n')}`, keys: [mine[0].key], check: [], from: 'guide' };
-  if (!c) return { text: 'I could not find that in this app. I know about IRS and Washington State registrations, taxes, returns and deadlines. Try a few simple words, such as “sales tax” or “hire an employee”.', keys: [], check: [], from: 'guide' };
-  if (c.of) return { text: c.facts[0].replace(/^(.+?): /, '**$1:** '), keys: [c.of], check: [], from: 'guide' };
-  if (c.key.startsWith('agency.')) return { text: `**${c.title}.** ${c.facts[0].slice(6)}\n\n${c.facts.slice(1).map((f) => `- ${f}`).join('\n')}`, keys: [c.key], check: [], from: 'guide' };
+  const mine = (a.dates ?? []).filter((d) => card(d.key)); if (mine.length && /deadline|due|next|date|late|kab|akhri/i.test(a.question) && !(top[0]?.score > 7)) return { text: `Your next dates:\n${mine.slice(0, 5).map((d) => `- **${nice(d.due)}**: ${card(d.key)!.title}${d.due < today() ? ' (late)' : ''}`).join('\n')}`, keys: [mine[0].key], from: 'guide' };
+  const strange = top[0]?.score < 40 && !ROMAN.test(a.question) && terms(a.question).some((w) => w.length > 2 && !rare.has(w)) || OTHER.test(a.question), fits = !strange && top[0] && top[0].score > 4 && top[0].share >= 0.5, onPage = page && terms(a.question).length <= 2; if (!c || (!fits && !onPage)) return sorry(a.question);
+  if (c.of) return { text: c.facts[0].replace(/^(.+?): /, '**$1:** '), keys: [c.of], from: 'guide' };
+  if (c.key.startsWith('agency.')) return { text: `**${c.title}.** ${c.facts[0].slice(6)}\n\n${c.facts.slice(1).map((f) => `- ${f}`).join('\n')}`, keys: [c.key], from: 'guide' };
   const pick = (l: string) => c.facts.find((f) => f.startsWith(`${l}: `))?.slice(l.length + 2), first = pick('What') ?? pick('Why') ?? pick('Rule');
   const extra = (['Agency', 'When', 'Cost', 'Fee', 'Time'] as const).flatMap((l) => (pick(l) ? [`- **${l}:** ${pick(l)}`] : [])), rates = /rate|percent|%|how much|kitna/i.test(a.question) ? c.facts.filter((f) => f.startsWith('Rate: ')).slice(0, 4).map((f) => `- ${f.slice(6)}`) : [];
   const body = !first && !extra.length ? c.facts.slice(0, 5).map((f) => `- ${f}`) : [...extra, ...rates];
-  return { text: [`**${c.title}.** ${first ?? ''}`.trim(), ...body, ...(c.steps.length ? ['', ...c.steps.slice(0, 5).map((s, i) => `${i + 1}. ${s.do}`)] : [])].join('\n'), keys: [c.key], check: [], from: 'guide' };
+  return { text: [`**${c.title}.** ${first ?? ''}`.trim(), ...body, ...(c.steps.length ? ['', ...c.steps.slice(0, 5).map((s, i) => `${i + 1}. ${s.do}`)] : [])].join('\n'), keys: [c.key], from: 'guide' };
 }
