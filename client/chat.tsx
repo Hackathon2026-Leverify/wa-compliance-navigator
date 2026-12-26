@@ -4,7 +4,8 @@ import { ArrowRight, ExternalLink, Minus, Pencil, Send, X } from 'lucide-react';
 import { planFor, planHref, type Pick } from '@shared/journey';
 import { activity } from '@shared/knowledge/activities';
 import { SIGNUPS } from '@shared/knowledge/register';
-import { card, guide, hidePrivate, plainAnswer, stageAnswer, type Ask, type Reply, type Section } from '@shared/helper';
+import { card, guide, hidePrivate, plainAnswer, type Ask, type Reply, type Section } from '@shared/helper';
+import { businessAnswer, levelAnswer, mentions, personal, signInFirst, unsureLead } from '@shared/about';
 import { Md } from './components/markdown';
 import { active, cardOfStep, labels, onScreen, owned, talkAbout } from './mine';
 import { dutiesOf, structureOf } from './duties';
@@ -25,14 +26,14 @@ export function where(r: Route): Where {
   if (id) {
     const v = compute(id), s = structureOf(id), codes = new Set(dutiesOf(id).groups.flatMap((g) => g.xs.map((x) => x.o.requirement.code))), todo = v.tasks.filter((t) => t.status === 'open' && t.requirement), late = todo.filter((t) => t.due_date < v.today).slice(0, 4), soon = todo.filter((t) => t.due_date >= v.today).slice(0, 8), page = open?.[2] ? q.req ?? v.tasks.find((t) => t.id === q.task)?.requirement?.code : undefined;
     return { on: id, ask: { page, screen: front ? 'First page' : `${SCREENS[r.path.slice(`/b/${id}`.length)] ?? 'A guide'}, in a saved business`, about: { company: s.name, kind: activity(biz(id)!.profile.sub_industry)?.name, staff: s.staff }, dates: [...late, ...soon].map((t) => ({ key: t.requirement!.code, due: t.due_date })) }, href: (k) => (codes.has(k) || v.obligations.some((o) => o.requirement.code === k) ? `/b/${id}/how?req=${encodeURIComponent(k)}` : undefined),
-      ideas: page && card(page) ? ['Explain this in simple words', 'What do I need before I start?', 'How do I pay?'] : ['What is due next?', 'How much is done?', 'Which taxes do I pay?'] };
+      ideas: page && card(page) ? ['Explain this in simple words', 'What do I need before I start?', 'How do I pay?'] : ['What is still left to do?', 'What is due next?', 'Which taxes do I pay?'] };
   }
   const mine = front && act?.plan ? { ...Object.fromEntries(new URLSearchParams(act.plan.pick)), id: act.id } as Pick : r.path === '/start' ? (q as Pick) : null, p = mine && planFor(mine, startNote(mine.id).done);
   if (p) {
     const steps = p.phases.flatMap((f) => f.steps.map((x) => ({ x, n: f.n }))), stepOf = (k: string) => { const [a, b, c] = k.split('.'), want = a === 'start' ? c : a === 'permit' ? `p-${b}` : a === 'reg' ? SIGNUPS.find((s) => s.id === b)?.stage ?? b : ''; return steps.find((s) => s.x.id === want); };
     const at = (!front && q.s && cardOfStep(p.t, q.s)) || undefined, base: Pick = { ...mine, edit: undefined };
     return { on: act?.id, ask: { page: at, screen: front ? 'First page' : `The plan for a new business${q.view && PLAN[q.view] ? `, heading “${PLAN[q.view]}”` : ''}`, about: { company: companyName(p.t, p.tax), kind: p.k.name, staff: p.staff, plan: true }, dates: p.dates.slice(0, 8).filter((d) => d.requirement).map((d) => ({ key: d.requirement!.code, due: d.due_date })) }, href: (k) => { const s = stepOf(k), x = p.returns.find((y) => y.c === k); return s ? planHref({ ...base, view: '1', g: String(s.n), s: s.x.id }) : x ? planHref({ ...base, view: '3', g: x.k, s: x.c }) : undefined; },
-      ideas: at ? ['Explain this in simple words', 'How much does it cost?', 'What do I need before I start?'] : ['What should I do next?', 'How much is done?', 'Which taxes will I pay?'] };
+      ideas: at ? ['Explain this in simple words', 'How much does it cost?', 'What do I need before I start?'] : ['What is still left to do?', 'How long will it take?', 'What should I do next?'] };
   }
   return { ask: { screen: r.path === '/create' ? 'Start a Business, choosing a company type' : r.path === '/onboarding' ? 'Already a Business, the short questions' : r.path === '/businesses' ? 'First page' : undefined }, href: first, ideas: ['How do I use this app?', 'Which company type suits me?', 'How much does an LLC cost?'] };
 }
@@ -41,13 +42,16 @@ export interface Turn { role: 'user' | 'assistant'; content: string }
 /** One answer. What is done and what is next comes straight from the saved business; everything else goes to the AI with the same facts. */
 export async function answer(at: Where, question: string, past: Turn[], signal: AbortSignal): Promise<{ reply: Reply; note?: string }> {
   const l = labels(), a: Ask = { ...at.ask, question: l.hide(question), past: past.map((m) => ({ role: m.role, content: l.hide(m.content).slice(0, 1500) })), ...(status().where === 'account' ? { mine: l.mine(at.on) } : {}) }, named = (r: Reply): Reply => ({ ...r, text: l.show(r.text) });
-  const stage = stageAnswer(a); if (stage) return { reply: named(stage) };
+  if (!a.mine && personal(a.question)) return { reply: levelAnswer(a.question) ?? signInFirst(question) };
+  const own = businessAnswer(a); if (own) return { reply: named(own) };
+  /** A question about the owner's business never ends in a bare apology: what is known about it is shown instead. */
+  const help = (r: Reply): Reply => { if (!r.sorry || !a.mine?.length || !mentions(a.question)) return named(r); const b = businessAnswer(a, true)!; return named({ ...b, text: `${unsureLead(question)}\n\n${b.text}` }); }, sent = { ...a, mine: a.mine?.map(({ dates: _, ...m }) => (m.on || a.question.includes(m.tag) ? m : { ...m, did: undefined, todo: undefined, check: undefined, list: undefined })) };
   let why = '';
   try {
-    const r = await fetch('/api/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(a), signal }), b = (await r.json().catch(() => null)) as (Reply & { error?: string }) | null;
-    if (r.ok && b?.text) return { reply: named(b) }; why = b?.error ?? (r.status === 429 ? 'limit' : '');
+    const r = await fetch('/api/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(sent), signal }), b = (await r.json().catch(() => null)) as (Reply & { error?: string }) | null;
+    if (r.ok && b?.text) return { reply: help(b) }; why = b?.error ?? (r.status === 429 ? 'limit' : '');
   } catch (e) { if (signal.aborted) throw e; }
-  return { reply: named(plainAnswer(a)), note: NOTE[why] ?? NOTE_ELSE };
+  const last = plainAnswer(a); return { reply: help(last), note: last.sorry && a.mine?.length && mentions(a.question) ? undefined : NOTE[why] ?? NOTE_ELSE };
 }
 /** The owner's own next date for a guide, in words. */
 export const dueOf = (at: Where) => (k: string) => at.ask.dates?.find((d) => d.key === k)?.due.replace(/^(\d+)-(\d+)-(\d+)$/, (_, y, mo, d) => `${MONTHS[Number(mo) - 1]} ${Number(d)}, ${y}`);

@@ -3,6 +3,8 @@
  * permit and screen. A question picks the few cards that fit, and only those are given to the AI model. The same cards answer
  * on their own when the model is not available, so the helper always has something true to say.
  */
+import { levelOf } from './knowledge/level';
+import { businessAnswer, share } from './about';
 import { phasesFor, returnsFor, usualDue } from './journey';
 import { FILING } from './knowledge/filing';
 import { GUIDES, guideKey, type Guide } from './knowledge/guides';
@@ -57,6 +59,7 @@ const APP: [string, string, string, string[]][] = [
   ['app.start', 'Start a new business in this app', 'begin open create plan register new company', ['On the first page choose “Start a Business”, then pick a company type and a kind of business.', 'Answer the short questions. The app then shows four headings: Registration process, Taxes you pay, Returns you file, Deadline planner.', 'Click a heading, then an item, to see cost, time, the official website and the steps.']],
   ['app.have', 'Add a business you already have', 'existing company add already', ['On the first page choose “Already a Business”.', 'Answer the short questions about the company, staff and sales.', 'The app then shows what is due now, the coming months, and every compliance for your type of company.']],
   ['app.progress', 'See your progress', 'app progress percent percentage how much done left remaining overview tab tabs new existing', ['Open the first page. Each business shows the percentage done, under the tab New businesses or Existing businesses.', 'Open a new business to see its registration steps, and press “Mark as done” beside each one you finish.', 'Open an existing business and choose “My compliance” to see what is done, late and still to do.']],
+  ['app.ask', 'What you can ask Penny about your business', 'app penny ask question business example what can', ['What is left, for one business by its name or for all of them.', 'Which stage it is at, what is done, and what is next.', 'How long the steps take, and what they cost.', 'Which compliances are hard and which are easy.', 'On which website each registration is done.']],
   ['app.dashboard', 'Go to the dashboard with all your businesses', 'app dashboard main page first home all businesses new existing back', ['Press “Dashboard” at the top of any page.', 'It opens the first page, with your new and existing businesses.']],
   ['app.resume', 'Continue where you stopped', 'app resume continue save saved automatically progress last step left stopped', ['Every step you mark as done is saved by itself.', 'On the first page press “Continue” beside the business. It opens the next step that is not done.']],
   ['app.chat', 'Use Penny’s window', 'app penny chat window minimize close reopen history edit message resend conversation', ['Press the line at the top right of Penny’s window to minimize it. The conversation stays.', 'Press the pencil beside a question you sent to change it and send it again.', '“Clear” starts a new conversation.']],
@@ -89,6 +92,7 @@ export function cards(): Card[] {
   const meaning = new Map<string, Card>(), learn = (g: Guide | undefined, of: string) => g?.words?.forEach(([w, m], i) => { if (!meaning.has(w)) meaning.set(w, { key: `word.${of}.${i}`, of, title: `What “${w}” means`, also: 'mean meaning word', facts: [`${w}: ${m}`], steps: [], links: card0.get(of)?.links ?? [] }); });
   const agencies = AGENCIES.map((a): Card => { const own = REQUIREMENTS.filter((x) => x.versions[0].status === 'published' && a.codes.includes(x.authority.code)); return { key: `agency.${a.id}`, title: `${a.short}: ${a.name}`, also: 'agency handle handles take care charge responsible tax taxes what which who mean meaning', steps: own.map((x) => ({ do: PLAIN[x.code]?.[0] ?? x.name, how: x.versions[0].deadlines[0] ? usualDue(x.versions[0].deadlines[0].spec) : '', go: x.code })), links: own.filter((x) => x.portal).slice(0, 1).map((x) => ({ name: x.portal!.name, url: x.portal!.url })), facts: [`What: ${a.line}`, `Not ${a.short}: ${a.not}`] }; });
   const card0 = new Map([...rules, ...stages, ...signs].map((c) => [c.key, c])); for (const s of signs) learn(GUIDES[guideKey(s.key.slice(4), false) ?? ''], s.key); for (const t of ['llc', 'corp'] as const) learn(GUIDES[`sos-${t}`], `start.${t}.file`); for (const [k, g] of Object.entries(FILING)) if (card0.has(k)) learn(g, k);
+  for (const c of [...rules, ...stages, ...signs, ...permits]) { const v = levelOf(c.key); if (v) c.facts.push(`How hard: ${v[0]}, ${v[1]} (this app’s own rating)`); if (c.links[0]) c.facts.push(`Where: ${c.links[0].name}`); }
   return (made = [...rules, ...stages, ...signs, ...permits, types, taxes, hiring, order, kinds, ...agencies, ...meaning.values(), ...APP.map(([key, title, also, steps]): Card => ({ key, title, also, facts: [], steps: plainSteps(steps), links: [] }))]);
 }
 export const card = (key?: string) => cards().find((c) => c.key === key);
@@ -119,6 +123,8 @@ function indexed() {
   return index;
 }
 const APP_WORDS = /\b(app|website|site|software|tool|page|screen|menu|button|penny|search (bar|box)|you)\b/i;
+/** True when the guides use this word, so it cannot stand for a business on its own. */
+export const inGuides = (w: string) => { indexed(); return rare.has(stem(w.toLowerCase())) || SKIP.has(w.toLowerCase()) || w.toLowerCase() in SAME; };
 /** Common questions, and the guide that answers each. */
 const ROUTES: [RegExp, string][] = [
   [/\b(which|what|best|right|choose)\b.*\b(company|business) (type|structure)|\bllc or (a )?corp|\bwhich (company|structure)\b/i, 'company.types'], [/\bhow much\b.*\b(llc|corporation|company|partnership)\b.*\bcost|\bcost of (an? )?(llc|corporation)/i, 'company.types'],
@@ -139,28 +145,13 @@ export function cardText(c: Card, question: string, room: number): string {
 }
 
 export interface Ask { question: string; /** The guide on the screen. */ page?: string; past?: { role: 'user' | 'assistant'; content: string }[]; /** Plain words such as "LLC with one owner". Never a name or an amount. */ /** The screen that is open, such as “Deadline planner”. */ screen?: string; about?: { company?: string; kind?: string; staff?: boolean | null; plan?: boolean }; /** Codes and dates from the owner's own list. */ dates?: { key: string; due: string }[]; /** The owner's businesses in this app. */ mine?: Mine[] }
+export interface Todo { title: string; key?: string; due?: string; time?: string; cost?: string; kind?: 'step' | 'return' | 'payment' | 'renewal' | 'registration' | 'other'; optional?: string }
 /** One of the owner's businesses, and how far it is. `tag` stands in for its name, which never leaves the browser. */
-export interface Mine { tag: string; /** The one that is open, or the one last opened. */ on?: boolean; fresh: boolean; type: string; staff?: boolean | null; starts?: string; done: number; all: number; late?: number; week?: number; /** The step finished last. */ last?: string; next?: { title: string; key?: string; due?: string }; did?: string[]; left?: string[]; /** Codes of the taxes and returns on its list. */ list?: string[] }
-const share = (m: Mine) => (!m.all ? 0 : m.done === m.all ? 100 : m.done ? Math.max(1, Math.floor((m.done / m.all) * 100)) : 0);
+export interface Mine { tag: string; /** The one that is open, or the one last opened. */ on?: boolean; fresh: boolean; type: string; staff?: boolean | null; starts?: string; done: number; all: number; late?: number; week?: number; /** The step finished last. */ last?: string; next?: { title: string; key?: string; due?: string }; did?: string[]; /** What is left, in order. */ todo?: Todo[]; /** First tax dates of a business that is not open yet. */ dates?: Todo[]; /** Registrations of an existing business that are not marked as done. */ check?: string[]; /** Codes of the taxes and returns on its list. */ list?: string[] }
 /** One business as facts for the model. The open one comes in full. */
 function mineText(m: Mine): string {
   const head = `- ${m.tag}${m.on ? ' (ACTIVE)' : ''}: ${m.fresh ? 'new, not open yet' : 'existing'}, ${m.type}. ${m.fresh ? 'Registration' : 'This year’s deadlines'}: ${share(m)}% done, ${m.done} of ${m.all}${m.late ? `, ${m.late} late` : ''}${m.week ? `, ${m.week} due in 7 days` : ''}.${m.next ? ` Next: ${m.next.title}${m.next.due ? `, due ${nice(m.next.due)}` : ''}.` : ''}`; if (!m.on) return head;
-  return [head, m.staff == null ? '' : `  ${m.staff ? 'Has' : 'No'} employees.${m.starts ? ` Plans to start ${nice(m.starts)}.` : ''}`, m.did?.length ? `  Steps done: ${m.did.join('; ')}.` : m.fresh ? '  Steps done: none yet.' : '', m.left?.length ? `  Steps left, in order: ${m.left.join('; ')}.` : '', m.list?.length ? `  On its list of taxes and returns: ${m.list.flatMap((k) => card(k)?.title ?? []).join('; ')}.` : ''].filter(Boolean).join('\n');
-}
-const HOW_TO = /^\s*(how (do|can|to)|where (do|can|is)|kaise)\b/i, STAGE = /\b(my|our) (progress|status|stage|business(es)?|compan(y|ies)|profiles?|files?|plans?)\b.*\b(stage|status|progress|far|percent|done|left|now)\b|\b(which|what|how many) (business(es)?|compan(y|ies)|profiles?|files?|plans?)\b.*\b(i|my|have|created?|made|added|open|active)\b|\b(at )?(what|which) stage\b|\bstage (am|is|are)\b|\bhow (far|much|many steps)\b.*\b(done|complete[d]?|finished|left|remain(s|ing)?|i|we)\b(?!.*\b(pay|cost|tax|fee)\b)|\bwhere (am i|are we|did i (stop|leave))\b|\bleft off\b|\b(what|which)( steps?)? (have i|did i|i have|is|are) (done|complete[d]?|finish(ed)?|left|remaining|pending|still)\b|\bwhat('s| is) (left|pending|remaining)\b|\b(what('s| is)|my|the) (my |the )?next (step|thing)\b|\bwhat (should|do|must) i do (now|next)\b|\bdo you know my (business|company|profile)\b|\bmy progress\b/i;
-const STAGE_UR = /\b(kis|kon ?s[ae]|konsi) (stage|step|marhal[ae])|\bkitna? (kaam|steps?).*(ho|baqi|baaqi|reh)|\bkahan tak\b|\bagla (step|kaam)\b|\b(mera|meri|hamara)\b.*\bnext (step|kaam)\b|\bkya (baqi|baaqi|reh gaya)\b|\bkonsi? (business|company|file|profile)\b/i, STAGE_SCRIPT = /کہاں تک|کس (مرحلے|اسٹیج|سٹیج)|اگلا (قدم|مرحلہ|کام|اسٹیپ)|کیا باقی|کتنا (کام|باقی)|کون ?سی? (کمپنی|بزنس|فائل|پروفائل)/;
-/** How far the owner is, straight from what they saved. No AI is used, so it is always exact. Null when the question is about something else. */
-export function stageAnswer(a: Ask): Reply | null {
-  if (!a.mine) return null; const q = a.question, lang = STAGE_SCRIPT.test(q) ? 'ur' : STAGE_UR.test(q) ? 'ro' : STAGE.test(q) && !HOW_TO.test(q) ? 'en' : null; if (!lang) return null;
-  const say = (en: string, ro: string, ur: string) => (lang === 'en' ? en : lang === 'ro' ? ro : ur), named = a.mine.find((m) => new RegExp(`\\b${m.tag}\\b`).test(q));
-  if (!a.mine.length) return { text: say('You have no business in this app yet. Choose “Start a Business” or “Already a Business” on the first page.', 'Is app mein abhi aap ka koi business nahi hai. Pehle page par “Start a Business” ya “Already a Business” chunein.', 'اس ایپ میں ابھی آپ کا کوئی کاروبار نہیں ہے۔ پہلے صفحے پر “Start a Business” یا “Already a Business” چنیں۔'), keys: [], from: 'guide' };
-  const all = /\b(businesses|companies|profiles|files|plans|how many|which (business|company|profile|file|plan)|what (business|company|profile|file|plan)|konsi?)\b|کون ?سی?/i.test(q) && !named, m = named ?? a.mine.find((x) => x.on) ?? (a.mine.length === 1 ? a.mine[0] : undefined);
-  const next = (x: Mine) => (x.next ? `${x.next.title}${x.next.due ? ` (${nice(x.next.due)})` : ''}` : '');
-  if (!m || (all && a.mine.length > 1)) return { text: [say(`You have ${a.mine.length} businesses here:`, `Yahan aap ke ${a.mine.length} business hain:`, `یہاں آپ کے ${a.mine.length} کاروبار ہیں:`), ...a.mine.map((x) => `- **${x.tag}** (${x.fresh ? 'new' : 'existing'}, ${x.type}): **${share(x)}%** ${say('done', 'mukammal', 'مکمل')}${x.next ? `. ${say('Next', 'Agla', 'اگلا')}: ${next(x)}` : ''}`)].join('\n'), keys: [], from: 'guide' };
-  const list = (label: string, xs?: string[], most = 8) => (xs?.length ? [`- **${label}:** ${xs.slice(0, most).join(', ')}${xs.length > most ? say(`, and ${xs.length - most} more`, `, aur ${xs.length - most} mazeed`, `، اور ${xs.length - most} مزید`) : ''}`] : []), wantsDone = /\b(done|completed?|finished)\b/i.test(q) && !/how (much|far)/i.test(q), rest = (m.left ?? []).filter((x) => x !== m.next?.title);
-  const intro = m.fresh ? say(`**${m.tag}** is a new business (${m.type}). Its registration is **${share(m)}% done**: ${m.done} of ${m.all} steps.`, `**${m.tag}** naya business hai (${m.type}). Registration **${share(m)}% mukammal** hai: ${m.all} mein se ${m.done} steps.`, `**${m.tag}** نیا کاروبار ہے (${m.type})۔ رجسٹریشن **${share(m)}% مکمل** ہے: ${m.all} میں سے ${m.done} مرحلے۔`)
-    : say(`**${m.tag}** is an existing business (${m.type}). **${share(m)}%** of its deadlines are done: ${m.done} of ${m.all}.`, `**${m.tag}** mojooda business hai (${m.type}). Is ki **${share(m)}%** deadlines mukammal hain: ${m.all} mein se ${m.done}.`, `**${m.tag}** موجودہ کاروبار ہے (${m.type})۔ اس کی **${share(m)}%** ڈیڈلائنز مکمل ہیں: ${m.all} میں سے ${m.done}۔`);
-  return { text: [intro, ...(m.late ? [`- **${say('Late', 'Late', 'تاخیر شدہ')}:** ${m.late}`] : []), ...(m.last && !wantsDone ? [`- **${say('Last step done', 'Aakhri mukammal step', 'آخری مکمل مرحلہ')}:** ${m.last}`] : []), ...(wantsDone ? list(say('Done', 'Mukammal', 'مکمل'), m.did) : []), ...(m.next ? [`- **${say('Next', 'Agla', 'اگلا')}:** ${next(m)}`] : [`- ${say('Nothing is left.', 'Kuch baqi nahi.', 'کچھ باقی نہیں۔')}`]), ...list(say('After that', 'Us ke baad', 'اس کے بعد'), rest, 3)].join('\n'), keys: m.next?.key && card(m.next.key) ? [m.next.key] : [], from: 'guide' };
+  return [head, m.staff == null ? '' : `  ${m.staff ? 'Has' : 'No'} employees.${m.starts ? ` Plans to start ${nice(m.starts)}.` : ''}`, m.did?.length ? `  Steps done: ${m.did.join('; ')}.` : m.fresh ? '  Steps done: none yet.' : '', m.todo?.length ? `  Left, in order: ${m.todo.slice(0, 20).map((t) => `${t.title}${t.due ? ` due ${nice(t.due)}` : ''}${[t.time, t.cost].some(Boolean) ? ` (${[t.time && `time: ${t.time}`, t.cost && `cost: ${t.cost}`].filter(Boolean).join('; ')})` : ''}`).join('; ')}.` : '', m.list?.length ? `  On its list of taxes and returns: ${m.list.flatMap((k) => card(k)?.title ?? []).join('; ')}.` : ''].filter(Boolean).join('\n');
 }
 /** Removes numbers that look like a Social Security, employer, card or bank number before anything leaves the browser. */
 export const hidePrivate = (t: string) => t.replace(/\b\d{3}[- ]\d{2}[- ]\d{4}\b|\b\d{2}-\d{7}\b|\b(?:\d[ -]?){9,19}\b/g, '[number removed]');
@@ -185,7 +176,7 @@ How to answer
 - If the question is unclear, ask one short question. For a greeting or thanks, reply in one polite line.
 - WHO HANDLES WHAT is settled. Never give a tax or a duty to an agency that is not listed with it. If the reader names the wrong agency, say which one is right.
 - Copy numbers and dates exactly. A rate belongs to its dates; say the year. Do not work out new amounts or dates.
-- READER also shows this reader's own businesses in this app and how far each one is. “My business” and “I” mean the one marked ACTIVE. Fit the answer to its type, its employees and its steps, and call it by its label exactly as written, such as “Business 1”. For its stage, what is done and what is next, use READER exactly.
+- READER also shows this reader's own businesses in this app and how far each one is. “My business” and “I” mean the one marked ACTIVE. Fit the answer to its type, its employees and its steps, and call it by its label exactly as written, such as “Business 1”. For its stage, what is done, what is left, how long and what it costs, use READER exactly. If the reader asks for general help with that business, say what it still needs and what to do first; that is in READER, so do not apologize.
 - The READER list holds this reader's own dates. If something is not on it, say who usually needs it. Do not decide that it does or does not apply to them.
 - Unknown is not "no". If the answer depends on something you do not know, ask one short question.
 - You cannot file, pay or change anything. Never ask for Social Security numbers, bank details or passwords. For choosing a company type, elections, disputes or penalties, suggest a tax professional.
@@ -201,7 +192,7 @@ APP
 ${ABOUT}
 
 READER
-${about || 'Nothing known about their business.'}${page ? `\nThe screen shows: ${page.title} [${page.key}]` : a.screen ? `\nThe open screen: ${a.screen}` : ''}${mine.length ? `\nTheir next dates: ${mine.slice(0, 10).map((d) => `${card(d.key)!.title} [${d.key}] due ${nice(d.due)}${d.due < today() ? ' (late)' : ''}`).join('; ')}` : ''}${a.mine?.length ? `\nTheir businesses in this app:\n${a.mine.map(mineText).join('\n').slice(0, 2600)}` : ''}
+${about || 'Nothing known about their business.'}${page ? `\nThe screen shows: ${page.title} [${page.key}]` : a.screen ? `\nThe open screen: ${a.screen}` : ''}${mine.length ? `\nTheir next dates: ${mine.slice(0, 10).map((d) => `${card(d.key)!.title} [${d.key}] due ${nice(d.due)}${d.due < today() ? ' (late)' : ''}`).join('; ')}` : ''}${a.mine?.length ? `\nTheir businesses in this app:\n${a.mine.map(mineText).join('\n').slice(0, 3300)}` : ''}
 
 CARDS
 ${texts.join('\n\n') || 'None fits this question.'}` };
@@ -220,7 +211,7 @@ export function unproven(text: string, given: string): string[] {
 const nice = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
 /** The part under an answer: how to file, register or comply. It is the app's own guide, word for word, never written by the AI. */
 export interface Section { key: string; heading: string; meta: [string, string][]; steps: Card['steps'] }
-const USE = new Set(['about', 'start', 'have', 'change', 'done', 'calendar', 'delete', 'planner', 'permits', 'search', 'progress', 'reminders', 'account', 'resume', 'chat', 'dashboard'].map((x) => `app.${x}`));
+const USE = new Set(['about', 'start', 'have', 'change', 'done', 'calendar', 'delete', 'planner', 'permits', 'search', 'progress', 'reminders', 'account', 'resume', 'chat', 'dashboard', 'ask'].map((x) => `app.${x}`));
 export function guide(key?: string): Section | null {
   const c = card(key); if (!c || !c.steps.length || (c.key.startsWith('app.') && !USE.has(c.key))) return null;
   const fact = (l: string) => c.facts.find((f) => f.startsWith(`${l}: `))?.slice(l.length + 2), [a, b] = c.key.split('.'), files = !!FILING[c.key] && /return|report|form|deposit/i.test(`${c.title} ${c.also}`);
@@ -243,7 +234,7 @@ export const nothingFits = (a: Ask) => !a.page && !a.past?.length && !a.dates?.l
 const SMALL_TALK: [RegExp, string][] = [[/^(who|what) (are you|can you do|do you (do|know))\b/i, 'I am Penny, the AI helper in this app. Ask me what to register, which taxes to pay, how to file a return, when it is due, or how to use this app.'], [/^(hi+|hello|hey|salam|assalam.*|aoa|good (morning|evening|afternoon))\b[\w\s,]{0,12}[!.?]*$/i, 'Hello. How can I help? You can ask what to register, which taxes to pay, how to file a return, or how to use this app.'], [/^(thanks?|thank you|shukriya|ok(ay)?|great)\b[\w\s,]{0,16}[!.?]*$/i, 'You are welcome. I am here if you have another question.']];
 /** The answer without the AI model: the best card's own words. */
 export function plainAnswer(a: Ask): Reply {
-  const stage = stageAnswer(a); if (stage) return stage;
+  const own = businessAnswer(a); if (own) return own;
   const chat = SMALL_TALK.find(([q]) => q.test(a.question.trim())); if (chat) return { text: chat[1], keys: [], from: 'guide' };
   const top = find(a.question, 2), page = card(a.page), c = top[0]?.score > 4 ? top[0].c : page ?? top[0]?.c;
   const mine = (a.dates ?? []).filter((d) => card(d.key)); if (mine.length && /deadline|due|next|date|late|kab|akhri/i.test(a.question) && !(top[0]?.score > 7)) return { text: `Your next dates:\n${mine.slice(0, 5).map((d) => `- **${nice(d.due)}**: ${card(d.key)!.title}${d.due < today() ? ' (late)' : ''}`).join('\n')}`, keys: [mine[0].key], from: 'guide' };
