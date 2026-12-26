@@ -71,3 +71,15 @@ main button.border-teal:not([aria-pressed]) { border-radius: 14px; background: #
 /* The chosen heading on the left of a list, in the same blue as the open section above it. */
 .split-on, .split-on span { color: #fff; }
 .split-on { background: #23418f; border: 2px solid #23418f; }
+
+/* The first page for someone new */
+.welcome-hero { background: #ffcf5c; border-bottom: 4px solid var(--ink); overflow: hidden; }
+.welcome-h1 { font-size: clamp(2.2rem, 4.6vw, 3.6rem); line-height: 1.08; letter-spacing: -.03em; text-wrap: balance; }
+.welcome-h2 { font-size: clamp(1.7rem, 3.4vw, 2.4rem); line-height: 1.15; letter-spacing: -.02em; scroll-margin-top: 1.5rem; }
+/* The shop starts as a plan and opens once */
+.welcome-shop { position: relative; margin-bottom: -.9rem; } .welcome-open { position: absolute; inset: 0; background: #ffcf5c; animation: welcome-open 1.5s cubic-bezier(.6, 0, .2, 1) .7s both; }
+@keyframes welcome-open { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+@media (prefers-reduced-motion: reduce) { .welcome-open { animation: none; } }
+/* A sentence with two words to choose */
+.welcome-ask { font-size: clamp(1.3rem, 2.8vw, 1.9rem); font-weight: 500; line-height: 1.9; }
+select.welcome-word { display: inline-block; width: auto; max-width: 100%; min-height: 0; padding: .1em 1.6em .1em .45em; border: 0; border-bottom: 4px solid #ffc53d; border-radius: 8px 8px 0 0; background-color: #eef2fa; color: #182f6e; font: inherit; font-weight: 600; line-height: 1.4; cursor: pointer; }
