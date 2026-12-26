@@ -42,11 +42,6 @@ export function Months({ tasks, today, from, year, picked, onPick }: { tasks: Ta
 }
 const Key = () => <p className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm">{([['bg-teal', 'Done'], ['bg-[#c6d2ec]', 'Still to do'], ['bg-[#f6d5d1]', 'Something is late']] as const).map(([c, l]) => <span key={l} className="inline-flex items-center gap-2"><span aria-hidden className={`size-3.5 rounded ${c}`} />{l}</span>)}</p>;
 
-/** The dashboard's picture of the year. A month opens its list. */
-export function ScoreCard({ id }: { id: string }) {
-  const v = compute(id), [y] = useState(() => yearOf(v.tasks, v.today)), t = tally(inYear(v.tasks, y), v.today);
-  return <section aria-label="My compliance"><div className="mb-2 flex flex-wrap items-baseline justify-between gap-2"><h2>My compliance, {y}</h2><a href={`/b/${id}/score`} className="font-semibold">See the full page</a></div><div data-card="" className="bg-white p-4 sm:p-5"><div className="mb-5 flex items-center gap-4"><span className="serif text-4xl font-semibold leading-none">{t.pct ?? 0}%</span><span className="min-w-0 flex-1"><Bar t={t} name={`All of ${y}`} /><span className="mt-1.5 block text-sm">{words(t)}{t.late > 0 && <strong className="text-red">. {t.late} late</strong>}</span></span></div><Rest tasks={v.tasks} today={v.today} year={y} on={(m) => go(`/b/${id}/score?month=${m}`)} /><Months tasks={v.tasks} today={v.today} from={biz(id)!.tracking_start} year={y} onPick={(m) => go(`/b/${id}/score?month=${m}`)} /><Key /></div></section>;
-}
 const Row = ({ name, sub, t }: { name: string; sub?: ReactNode; t: Tally }) => <li className="grid items-center gap-x-4 gap-y-1 py-3 sm:grid-cols-[11rem_1fr_8rem]"><span><span className="block font-semibold leading-tight">{name}</span>{sub && <span className="text-sm text-muted">{sub}</span>}</span><Bar t={t} name={name} className="h-3.5" /><span className="text-sm sm:text-right"><strong className="text-base">{t.pct}%</strong>, {words(t)}</span></li>;
 
 /** Is everything filed? By month, by how often it is due, and by agency. Ticking an item fills the bars. */
