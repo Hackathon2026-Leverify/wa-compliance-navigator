@@ -4,7 +4,7 @@ import { accountMode, leave, preview, ready, signedIn } from './account';
 import { clearHere, leftHere } from './browser';
 import { go, here } from './route';
 export type { Biz, ChatMsg, Plan, StartNote, TaskNote };
-export interface Me { email: string; name: string; assistant: 'none' | 'basic' | 'search' }
+export interface Me { email: string; name: string; assistant: 'none' | 'basic' | 'search'; /** Runs this site, so may see its numbers. */ admin?: boolean; /** Reminder emails. Missing when the site cannot send email. */ mail?: 'on' | 'off' }
 
 let list: Biz[] = [], where: 'loading' | 'signin' | 'account' | 'error' = 'loading', problem = '', person: Me | null = null;
 const subs = new Set<() => void>(); let version = 0;
@@ -15,6 +15,8 @@ export const businesses = () => [...list].sort((a, b) => a.name.localeCompare(b.
 export const biz = (id: string) => list.find((b) => b.id === id);
 export const status = () => ({ where, problem });
 export const me = () => person;
+export const mail = () => person?.mail;
+export async function setMail(on: boolean) { const r = await api<{ mail: 'on' | 'off' }>('/reminders', { method: 'PUT', body: { on } }); if (person) { person = { ...person, mail: r.mail }; changed(); } }
 
 /** The version of each business the server last confirmed. A save is refused if someone saved a newer one. */
 const confirmed = new Map<string, string>(), queue = new Map<string, Promise<void>>();
@@ -70,10 +72,12 @@ async function keepStart(edit: (n: StartNote) => StartNote) {
   try { const all = await p; if (all && begun === next) { begun = all; changed(); } } catch { if (begun === next) { begun = old; changed(); } throw new Error('That could not be saved. Try again.'); }
 }
 const put = (p: Plan) => (n: StartNote): StartNote => ({ ...n, plans: [...(n.plans ?? []).filter((x) => x.id !== p.id), { ...p, updated: new Date().toISOString() }] });
+/** The step ticked just now, or the one before when that tick is taken back. */
+const lastOf = (old: Plan | undefined, done: Plan['done']): Plan['last'] => { const flat = (d: Plan['done'] = {}) => Object.entries(d).flatMap(([k, v]) => (k.endsWith('-tax') ? [] : v)), was = new Set(flat(old?.done)), now = flat(done), added = now.find((x) => !was.has(x)); return added ? { id: added, at: new Date().toISOString() } : old?.last && now.includes(old.last.id) ? old.last : undefined; };
 /** Saves the answers and ticks of a plan. A finished set of answers with no plan yet starts a new one. */
 export function saveStart(next: StartNote, id = openPlan()): Promise<void> {
   const old = begun.plans?.find((p) => p.id === id); if (!old && !whole(next.type)) return keepStart((n) => ({ ...n, type: next.type, done: next.done }));
-  const key = old ? old.id : id && !begun.gone?.includes(id) && /^p[0-9a-f]{16}$/.test(id) ? id : newId(), p: Plan = { ...old, id: key, pick: clean(next.type ?? old!.pick), done: next.done, updated: '' };
+  const key = old ? old.id : id && !begun.gone?.includes(id) && /^p[0-9a-f]{16}$/.test(id) ? id : newId(), p: Plan = { ...old, id: key, pick: clean(next.type ?? old!.pick), done: next.done, last: lastOf(old, next.done), updated: '' };
   const done = keepStart((n) => ({ ...put(p)(n), type: null, done: {} })), r = here();
   if (r.path === '/start' && whole(r.query) && new URLSearchParams(r.query).get('id') !== key) { const q = new URLSearchParams(r.query); q.set('id', key); go(`/start?${q}`, true); }
   return done;

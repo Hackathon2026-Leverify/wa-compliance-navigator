@@ -3,6 +3,7 @@
  * Used until sign-up is switched on for the site. Everything stays in this browser, and nothing is sent anywhere.
  */
 import { preview } from './account';
+import type { Stats } from '../netlify/admin';
 import { mergeStart, type Biz, type StartNote } from '@shared/business';
 const KEY = 'wa-compliance-v1', FULL = 'This browser would not save that. Its storage may be full or turned off.';
 type Data = { businesses: Record<string, Biz>; start: StartNote };
@@ -14,10 +15,14 @@ export const leftHere = (): Data | null => { try { const d = read(); return Obje
 export const clearHere = () => { try { localStorage.removeItem(KEY); } catch { /* nothing to clear */ } };
 const say = (status: number, body?: unknown) => new Response(body === undefined ? null : JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 const stop = (status: number, code: string, error: string) => say(status, { code, error });
+/** Made-up numbers for the copy that is looked at before going live. The page says so. */
+const sample = (): Stats => { const days = Array.from({ length: 30 }, (_, i) => ({ day: new Date(Date.now() - (29 - i) * 864e5).toISOString().slice(0, 10), visitors: 6 + ((i * 7) % 11) + Math.floor(i / 3), users: 2 + ((i * 5) % 6) })); return { sample: true, at: new Date().toISOString(), visitors: { total: 412, month: 268, today: days[29].visitors }, users: { registered: 64, seen: 57, week: 23, month: 41 }, profiles: { total: 83, fresh: 35, existing: 48, owners: 52 }, days }; };
 export async function answer(path: string, method: string, body: any, seen?: string): Promise<Response> {
   const d = read(), id = path.match(/^\/businesses\/([^/]+)$/)?.[1];
   const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(d)); return null; } catch { if (preview() !== null) { spare = JSON.stringify(d); return null; } return stop(413, 'full', FULL); } };
-  if (path === '/me') return say(200, { email: preview() ?? '', name: '', assistant: 'none' });
+  if (path === '/me') return say(200, { email: preview() ?? '', name: '', assistant: 'none', ...(preview() === null ? {} : { admin: true, mail: 'off' }) });
+  if (preview() !== null && path === '/admin') return say(200, sample());
+  if (preview() !== null && path === '/reminders') return say(200, { mail: body.on ? 'on' : 'off' });
   if (path === '/start') { if (method === 'GET') return say(200, d.start); d.start = mergeStart(d.start, body); return keep() ?? say(200, d.start); }
   if (path === '/businesses' && method === 'GET') return say(200, Object.values(d.businesses));
   if (path === '/businesses' || (id && method === 'PUT')) {

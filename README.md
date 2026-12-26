@@ -35,7 +35,21 @@ Until sign-up is switched on, everything stays in the visitor's browser and noth
 2. Registration: keep it Open. Netlify emails new people a link to confirm their address.
 3. For a "Continue with Google" button, add Google under External providers.
 
-Netlify Identity keeps the passwords. Businesses are kept in Netlify Blobs, in one folder per person. The server part is `netlify/data.ts`; it asks Identity who is signed in for every request. Reminders are shown in the app and can be added to a calendar. The app does not send email reminders.
+Netlify Identity keeps the passwords. Businesses are kept in Netlify Blobs, in one folder per person. The server part is `netlify/data.ts`; it asks Identity who is signed in for every request. Reminders are shown in the app and can be added to a calendar.
+
+### Admin dashboard
+Total visitors, registered users, active users and business profiles, at `/#/admin`. The server shows it only to admins. Choose one way:
+- Environment variable `ADMIN_EMAILS`: one or more emails, separated by commas. Then deploy again.
+- Or Netlify > Identity > Users > the person > Edit settings > Role: `admin`. They sign out and in again.
+
+A visitor is one random number per browser, counted once a day. No addresses, devices or pages are stored. Browsers that ask not to be tracked are not counted. The code is in `netlify/admin.ts`.
+
+### Reminder emails (optional)
+Off until both variables are set, then deploy again. The button "Email me reminders" appears by itself, and each person turns it on for themselves.
+1. Make an account at brevo.com, verify a sender email, and create an API key.
+2. In Netlify add `BREVO_API_KEY` (secret) and `REMINDER_FROM` (the verified sender email).
+
+An email goes out 30, 7 and 1 days before a date, on the day, and 1 day after. Registration steps that are left come on Mondays. The code is in `netlify/mail.ts`; the schedule is in `netlify/entry-mail.mjs`.
 
 ### Penny, the chat helper
 Penny answers with a free Groq model, from the guides in `shared/knowledge` only. Her server part is `netlify/chat.ts`; what she knows is put together in `shared/helper.ts`.

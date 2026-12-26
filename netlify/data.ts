@@ -3,11 +3,13 @@
  * Netlify Identity gives them. The id always comes from Identity itself, never from what the browser says.
  */
 import type { Biz, StartNote } from '../shared/business';
+import { isAdmin, stats, used, visited, visitorId } from './admin';
+import { canMail, stopPage, type Wants } from './mail';
 import { bizInput, businessId, mergeStart, startInput } from '../shared/business';
 export interface Kept { data: any; etag?: string }
 /** The few things needed from Netlify Blobs, so the rules here can be tested without it. */
 export interface Shelf { get(key: string): Promise<Kept | null>; /** False when the condition was not met. */ set(key: string, data: unknown, only: { onlyIfNew: true } | { onlyIfMatch: string }): Promise<boolean>; remove(key: string): Promise<void>; keys(prefix: string): Promise<string[]> }
-export interface Person { id: string; email: string; name: string }
+export interface Person { id: string; email: string; name: string; confirmed: boolean; roles: string[] }
 const MOST = 100, say = (status: number, body?: unknown) => new Response(body === undefined ? null : JSON.stringify(body), { status, headers: { ...(body === undefined ? {} : { 'content-type': 'application/json' }), 'cache-control': 'private, no-store', 'x-content-type-options': 'nosniff' } }), stop = (status: number, code: string, error: string) => say(status, { code, error });
 
 /** Asks Netlify Identity whose sign-in this is. `site` is our own address from Netlify, not from the request, so the question cannot be sent elsewhere. */
@@ -15,16 +17,26 @@ export async function whoIs(req: Request, site: string | undefined): Promise<Per
   const token = req.headers.get('cookie')?.match(/(?:^|;\s*)nf_jwt=([^;]+)/)?.[1]; if (!token || !site) return null;
   const r = await fetch(new URL('/.netlify/identity/user', site), { headers: { authorization: `Bearer ${decodeURIComponent(token)}` }, redirect: 'error', signal: AbortSignal.timeout(6000) });
   if (r.status === 401 || r.status === 403 || r.status === 404) return null; if (!r.ok) throw new Error(`identity ${r.status}`);
-  const u = (await r.json()) as any; return typeof u?.id === 'string' && /^[\w-]{8,80}$/.test(u.id) ? { id: u.id, email: String(u.email ?? ''), name: String(u.user_metadata?.full_name ?? '') } : null;
+  const u = (await r.json()) as any; return typeof u?.id === 'string' && /^[\w-]{8,80}$/.test(u.id) ? { id: u.id, email: String(u.email ?? ''), name: String(u.user_metadata?.full_name ?? ''), confirmed: Boolean(u.confirmed_at), roles: Array.isArray(u.app_metadata?.roles) ? u.app_metadata.roles.map(String) : [] } : null;
 }
-export async function data(req: Request, shelf: Shelf, site: string | undefined): Promise<Response> {
+export async function data(req: Request, shelf: Shelf, site: string | undefined, env: Record<string, string | undefined> = {}, countUsers?: () => Promise<number>): Promise<Response> {
   const path = new URL(req.url).pathname.replace(/^\/api/, ''), write = req.method !== 'GET';
+  if (path === '/stop-reminders' && (req.method === 'GET' || req.method === 'POST')) return stopPage(req, shelf); // from an email, so without a sign-in
   if (write) { const from = req.headers.get('origin'), host = req.headers.get('host') ?? new URL(req.url).host; if (!from || !URL.canParse(from) || new URL(from).host !== host) return stop(403, 'origin', 'That request did not come from this site.'); }
   try {
+    if (path === '/visit' && req.method === 'POST') { const id = (await req.text()).slice(0, 40); if (!visitorId.test(id)) return stop(400, 'bad_request', 'That could not be read.'); await visited(shelf, id); return say(204); }
     const me = await whoIs(req, site); if (!me) return stop(401, 'signed_out', 'Sign in first.');
     const mine = `u/${me.id}/`, start = `${mine}start`, id = path.match(/^\/businesses\/([^/]+)$/)?.[1], key = id && businessId.safeParse(id).success ? `${mine}b/${id}` : ''; let body: unknown;
     if (req.method === 'POST' || req.method === 'PUT') { const raw = await req.text(); if (raw.length > 900_000) return stop(413, 'too_large', 'This business has too much saved with it.'); try { body = JSON.parse(raw); } catch { return stop(400, 'bad_request', 'That could not be read.'); } }
-    if (path === '/me' && !write) return say(200, { email: me.email, name: me.name, assistant: 'none' });
+    if (path === '/me' && !write) {
+      await used(shelf, me.id).catch((e) => console.error('count', (e as Error).name)); // counting must never stop someone from opening the app
+      return say(200, { email: me.email, name: me.name, assistant: 'none', ...(isAdmin(me, env.ADMIN_EMAILS) ? { admin: true } : {}), ...(canMail(env) && me.confirmed ? { mail: (await shelf.get(`m/${me.id}`)) ? 'on' : 'off' } : {}) });
+    }
+    if (path === '/admin' && !write) return isAdmin(me, env.ADMIN_EMAILS) ? say(200, await stats(shelf, countUsers)) : stop(403, 'not_admin', 'This page is only for the people who run this site.');
+    if (path === '/reminders' && req.method === 'PUT') {
+      const on = (body as { on?: unknown } | null)?.on; if (typeof on !== 'boolean') return stop(400, 'bad_request', 'That could not be read.'); const key = `m/${me.id}`; if (!on) { await shelf.remove(key); return say(200, { mail: 'off' }); }
+      if (!canMail(env) || !me.confirmed) return stop(409, 'no_mail', 'This site cannot send email yet.'); await shelf.set(key, { email: me.email, stop: crypto.randomUUID().replaceAll('-', '') } satisfies Wants, { onlyIfNew: true }); return say(200, { mail: 'on' });
+    }
     if (path === '/start' && !write) return say(200, (await shelf.get(start))?.data ?? { type: null, done: {} });
     if (path === '/start' && req.method === 'PUT') {
       const next = startInput.parse(body) as StartNote;

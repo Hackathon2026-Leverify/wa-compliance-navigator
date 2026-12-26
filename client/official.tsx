@@ -33,7 +33,7 @@ export function OfficialSearch({ of, step }: { of: string | Pick; step?: string 
   /** The same helper as the chat window: Groq writes, a second model checks, and only the app's guides are used. */
   async function send() {
     const mine = hidePrivate(text.slice(0, 400)); if (!mine || busy) return; const c = (ctl.current = new AbortController()), past = shown ? [{ role: 'user' as const, content: shown.q }, { role: 'assistant' as const, content: shown.reply.text.slice(0, 1500) }] : [];
-    setBusy(mine); setShown(null); try { const r = await answer({ ...at.ask, question: mine, past }, c.signal); if (ctl.current === c) { setShown({ q: mine, ...r }); setQ(''); } } catch { /* closed while waiting */ } finally { if (ctl.current === c) setBusy(''); }
+    setBusy(mine); setShown(null); try { const r = await answer(at, mine, past, c.signal); if (ctl.current === c) { setShown({ q: mine, ...r }); setQ(''); } } catch { /* closed while waiting */ } finally { if (ctl.current === c) setBusy(''); }
   }
   const panel = 'absolute left-0 top-full z-20 mt-2 w-full overflow-hidden rounded-xl border border-[var(--edge)] bg-white shadow-xl';
   return <section aria-label="Ask a question" onKeyDown={(e) => { if (e.key === 'Escape') close(); }} className="relative w-full max-w-md"><form onSubmit={(e) => { e.preventDefault(); void send(); }}><label htmlFor={id} className="sr-only">{step ? `Ask Penny about: ${step}` : 'Ask Penny a question'}</label>
