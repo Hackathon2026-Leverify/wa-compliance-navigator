@@ -67,3 +67,7 @@ main button.border-teal:not([aria-pressed]) { border-radius: 14px; background: #
 /* The two tabs on the first page */
 .tab-on, .tab-off { border: 2px solid #c6d2ec; background: #fff; } .tab-off:hover { border-color: #23418f; }
 .tab-on { border-color: #23418f; background: #e4eaf7; box-shadow: inset 0 -5px 0 #ffc53d; }
+
+/* The chosen heading on the left of a list, in the same blue as the open section above it. */
+.split-on, .split-on span { color: #fff; }
+.split-on { background: #23418f; border: 2px solid #23418f; }
