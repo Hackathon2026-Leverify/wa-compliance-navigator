@@ -82,3 +82,7 @@ main button.border-teal:not([aria-pressed]) { border-radius: 14px; background: #
 /* A sentence with two words to choose */
 .welcome-ask { line-height: 2.5; }
 select.welcome-word { display: inline-block; width: auto; max-width: 100%; min-height: 0; margin-inline: .25rem; padding: .4rem .6rem; border: 1px solid #7f8ab3; border-radius: 8px; background-color: #fff; color: #182f6e; font: inherit; font-weight: 600; line-height: 1.3; cursor: pointer; }
+/* Stops on a path */
+.welcome-path { display: grid; gap: 1.1rem; } .welcome-path > li { position: relative; display: flex; align-items: center; gap: .85rem; } .welcome-dot { z-index: 1; display: grid; place-items: center; flex: none; width: 2.75rem; height: 2.75rem; border-radius: 999px; background: #23418f; color: #fff; } .welcome-dot.is-end { background: #ffc53d; color: var(--ink); }
+.welcome-path > li:not(:last-child)::before { content: ''; position: absolute; left: 1.375rem; top: 50%; height: calc(100% + 1.1rem); border-left: 2px solid #b4c3e6; }
+@media (min-width: 768px) { .welcome-path { grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 1.25rem; } .welcome-path > li { flex-direction: column; align-items: flex-start; gap: .6rem; } .welcome-path > li:not(:last-child)::before { left: 2.75rem; top: 1.375rem; width: calc(100% - 1.5rem); height: 0; border-left: 0; border-top: 2px solid #b4c3e6; } }
