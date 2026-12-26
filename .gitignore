@@ -10,3 +10,5 @@ playwright-report
 gha-creds-*.json
 local-data.json*
 GROQ-KEY.txt
+
+TEST-ACCOUNTS.json*

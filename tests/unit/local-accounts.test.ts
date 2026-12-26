@@ -1,0 +1,18 @@
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'; import { tmpdir } from 'node:os'; import path from 'node:path'; import { describe, expect, test } from 'vitest'; import { localAccounts } from '../../scripts/local-accounts';
+const O = 'http://localhost:8080', file = () => path.join(mkdtempSync(path.join(tmpdir(), 'acc-')), 'a.json');
+const ask = (a: ReturnType<typeof localAccounts>, p: string, body?: unknown, h: Record<string, string> = {}, method = body === undefined ? 'GET' : 'POST') => a.handle(new Request(`${O}/.netlify/identity/${p}`, { method, headers: h, body: body === undefined ? undefined : typeof body === 'string' ? body : JSON.stringify(body) }), O)!;
+const signIn = (e: string, p: string) => new URLSearchParams({ grant_type: 'password', username: e, password: p }).toString();
+describe('accounts on this computer', () => {
+  test('the first account is the admin, passwords are only kept as hashes, and accounts survive a restart', async () => {
+    const f = file(), a = localAccounts(f, () => undefined); const one = await (await ask(a, 'signup', { email: 'A@x.com', password: 'long-enough' })).json(), two = await (await ask(a, 'signup', { email: 'b@x.com', password: 'long-enough' })).json();
+    expect(one.app_metadata.roles).toEqual(['admin']); expect(two.app_metadata.roles).toEqual([]); expect((await ask(a, 'signup', { email: 'a@x.com', password: 'long-enough' })).status).toBe(400); expect((await ask(a, 'signup', { email: 'c@x.com', password: 'short' })).status).toBe(422); expect(readFileSync(f, 'utf8')).not.toContain('long-enough');
+    const again = localAccounts(f, () => undefined); expect((await ask(again, 'token', signIn('a@x.com', 'wrong-one'))).status).toBe(400); const t = await (await ask(again, 'token', signIn('a@x.com', 'long-enough'))).json(); expect((await (await ask(again, 'user', undefined, { authorization: `Bearer ${t.access_token}` })).json()).email).toBe('a@x.com');
+  });
+  test('a changed or borrowed token is refused, and a new password ends older sign-ins', async () => {
+    const said: string[] = [], a = localAccounts(file(), (x) => said.push(x)); await ask(a, 'signup', { email: 'a@x.com', password: 'long-enough' }); const t = await (await ask(a, 'token', signIn('a@x.com', 'long-enough'))).json(), who = (x: string) => ask(a, 'user', undefined, { authorization: `Bearer ${x}` }).then((r) => r.status);
+    const [h, , s] = t.access_token.split('.'); expect(await who(`${h}.${Buffer.from(JSON.stringify({ sub: 'someone', use: 'in', v: 1, exp: 9e9 })).toString('base64url')}.${s}`)).toBe(401); expect(await who(t.refresh_token)).toBe(401); expect(await who(t.access_token)).toBe(200);
+    await ask(a, 'recover', { email: 'a@x.com' }); const link = said.join('\n').match(/recovery_token=(\S+)/)![1]; expect((await ask(a, 'verify', { type: 'recovery', token: 'nope' })).status).toBe(404); const r = await (await ask(a, 'verify', { type: 'recovery', token: link })).json();
+    expect((await ask(a, 'user', { password: 'another-long-one' }, { authorization: `Bearer ${r.access_token}` }, 'PUT')).status).toBe(200); expect((await ask(a, 'token', signIn('a@x.com', 'long-enough'))).status).toBe(400); expect((await ask(a, 'token', signIn('a@x.com', 'another-long-one'))).status).toBe(200); expect(await who(t.access_token)).toBe(401); expect((await ask(a, 'verify', { type: 'recovery', token: link })).status).toBe(404);
+  });
+  test('a damaged file is set aside, never deleted', () => { const f = file(); writeFileSync(f, '{oops'); expect(localAccounts(f, () => undefined).count()).toBe(0); expect(readFileSync(`${f}.damaged`, 'utf8')).toBe('{oops'); });
+});
