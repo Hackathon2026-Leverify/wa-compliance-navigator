@@ -21,7 +21,7 @@ interface Msg { role: 'user' | 'assistant'; content: string; reply?: Reply; note
 export interface Where { ask: Omit<Ask, 'question' | 'past'>; ideas: string[]; /** The business Penny speaks about. */ on?: string; href: (key: string) => string | undefined }
 /** What is on the screen, and what is known about the business. Never its name, sales or any other amount. */
 export function where(r: Route): Where {
-  const q = Object.fromEntries(new URLSearchParams(r.query)), open = r.path.match(/^\/b\/([^/]+)(\/how)?/), front = r.path === '/businesses', act = front ? active() : onScreen(), id = open && biz(open[1]) ? open[1] : front && act && !act.plan ? act.id : undefined;
+  const q = Object.fromEntries(new URLSearchParams(r.query)), open = r.path.match(/^\/b\/([^/]+)(\/how|\/planner)?/), front = r.path === '/businesses', act = front ? active() : onScreen(), id = open && biz(open[1]) ? open[1] : front && act && !act.plan ? act.id : undefined;
   const first = (k: string) => (/^(start|reg|company\.types)/.test(k) ? '/create' : undefined);
   if (id) {
     const v = compute(id), s = structureOf(id), codes = new Set(dutiesOf(id).groups.flatMap((g) => g.xs.map((x) => x.o.requirement.code))), todo = v.tasks.filter((t) => t.status === 'open' && t.requirement), late = todo.filter((t) => t.due_date < v.today).slice(0, 4), soon = todo.filter((t) => t.due_date >= v.today).slice(0, 8), page = open?.[2] ? q.req ?? v.tasks.find((t) => t.id === q.task)?.requirement?.code : undefined;
@@ -31,7 +31,7 @@ export function where(r: Route): Where {
   const mine = front && act?.plan ? { ...Object.fromEntries(new URLSearchParams(act.plan.pick)), id: act.id } as Pick : r.path === '/start' ? (q as Pick) : null, p = mine && planFor(mine, startNote(mine.id).done);
   if (p) {
     const steps = p.phases.flatMap((f) => f.steps.map((x) => ({ x, n: f.n }))), stepOf = (k: string) => { const [a, b, c] = k.split('.'), want = a === 'start' ? c : a === 'permit' ? `p-${b}` : a === 'reg' ? SIGNUPS.find((s) => s.id === b)?.stage ?? b : ''; return steps.find((s) => s.x.id === want); };
-    const at = (!front && q.s && cardOfStep(p.t, q.s)) || undefined, base: Pick = { ...mine, edit: undefined };
+    const at = (!front && q.s && cardOfStep(p.t, q.s.split('@')[0])) || undefined, base: Pick = { ...mine, edit: undefined };
     return { on: act?.id, ask: { page: at, screen: front ? 'First page' : `The plan for a new business${q.view && PLAN[q.view] ? `, heading “${PLAN[q.view]}”` : ''}`, about: { company: companyName(p.t, p.tax), kind: p.k.name, staff: p.staff, plan: true }, dates: p.dates.slice(0, 8).filter((d) => d.requirement).map((d) => ({ key: d.requirement!.code, due: d.due_date })) }, href: (k) => { const s = stepOf(k), x = p.returns.find((y) => y.c === k); return s ? planHref({ ...base, view: '1', g: String(s.n), s: s.x.id }) : x ? planHref({ ...base, view: '3', g: x.k, s: x.c }) : undefined; },
       ideas: at ? ['Explain this in simple words', 'How much does it cost?', 'What do I need before I start?'] : ['What is still left to do?', 'How long will it take?', 'What should I do next?'] };
   }

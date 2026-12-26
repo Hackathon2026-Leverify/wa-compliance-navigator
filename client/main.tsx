@@ -135,7 +135,7 @@ async function page(path: string, query: string): Promise<ReactNode> {
     case 'permits': case 'registrations': case 'licenses': return <PermitsPage id={id} />;
     case 'guides': return <GuidesPage id={id} />;
     case 'how': return <HowPage key={`${q.req}|${q.task}`} id={id} code={q.req} taskId={q.task} />;
-    case 'planner': case 'calendar': return q.req ? <HowPage id={id} code={q.req} /> : <PlannerPage id={id} month={q.month} view={q.view} show={q.show} />;
+    case 'planner': case 'calendar': return q.req ? <HowPage id={id} code={q.req} /> : <PlannerPage id={id} month={q.month} view={q.view} show={q.show} task={q.task} />;
     case 'profile': if (!q.step) return <div className="max-w-3xl"><PageHead title="Business details">Change an answer and your list and dates are worked out again. Finished items stay.</PageHead><QuickSetup key={id} id={id} />{__MINT__ && <div className="mt-8"><Live key={id} f={() => <Schedule id={id} v={compute(id)} />} /></div>}<p className="mt-4 text-sm"><a href={`/b/${id}/profile?step=1`}>All details (optional)</a></p></div>; return <div className="max-w-3xl"><PageHead title="Business details">Change an answer and your list and dates are worked out again. Finished items stay.</PageHead><Wizard key={id + (q.step ?? '')} id={id} step={q.step ? Math.min(6, Math.max(1, Number(q.step) || 1)) : undefined} /></div>;
     case 'advisor': return <Live key="start" f={() => <StartPage />} />;
     case 'assistant': if (q.ask) pendingQ = q.ask; return <Assistant key={id + (q.ask ?? '')} id={id} />;
