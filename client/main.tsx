@@ -121,6 +121,7 @@ function SettingsFor({ id }: { id: string }) {
 const Live = ({ f }: { f: () => ReactNode }) => f();
 async function page(path: string, query: string): Promise<ReactNode> {
   const q = Object.fromEntries(new URLSearchParams(query)), m = path.match(/^\/b\/([^/]+)\/?([a-z]*)/);
+  if (path === '/start') { if (q.id) showTab('new'); } else if (m && biz(m[1])) showTab('old'); // “All businesses” then opens the list this one is in
   if (path === '/start') return <StartPage key={(q.kind ?? '') + (q.edit ?? '')} {...q} />;
   if (path === '/onboarding') return <div className="max-w-3xl"><h1>{q.kind ? 'Create your dashboard' : 'Tell us about your business'}</h1><p className="mb-5 mt-1.5 text-muted">{q.kind ? 'Give it a name and your deadlines are ready.' : 'Three small steps. Then you see your deadlines, permits and how to file.'}</p><QuickSetup key="new" begin={q.type} tax={q.tax} kind={q.kind} staff={q.staff} plan={q} /></div>;
   if (__MINT__ && path === '/create') return <Create />;
