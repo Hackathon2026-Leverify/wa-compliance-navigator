@@ -62,6 +62,8 @@ const tidyStart = (n: StartNote): StartNote => (n.type && whole(n.type) ? { ...n
 export const plans = (): Plan[] => (begun.plans ?? []).filter((p) => !p.opened);
 /** The owner's own name for a plan, if they gave one. */
 export const planName = (id: string) => begun.plans?.find((p) => p.id === id)?.name ?? '';
+/** The plan a saved business was made from, with its ticks. */
+export const openedFrom = (id: string): Plan | undefined => begun.plans?.find((p) => p.opened === id);
 /** The plan on the screen, from the address. */
 const openPlan = () => (['/start', '/onboarding'].includes(here().path) ? new URLSearchParams(here().query).get('id') ?? undefined : undefined);
 export const startNote = (id = openPlan()): StartNote => { const p = id && begun.plans?.find((x) => x.id === id); return p ? { type: p.pick, done: p.done } : { type: begun.type, done: begun.done }; };

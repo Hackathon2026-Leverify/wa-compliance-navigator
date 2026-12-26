@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { CalendarDays, Lightbulb, Check } from 'lucide-react';
 import { RegisterButton, RegisterCard } from './register';
-import { About, Duties } from './duties';
+import { About, Duties, dutiesOf } from './duties';
 import { tick } from './actions';
 import { AGENCY, AgencyBar, AgencyFold, BAR_BTN, agencyOf, AgencyIcon, AgencyTag, Path, Ring, Site, Year } from './graphics';
 import { activity } from '@shared/knowledge/activities';
@@ -18,7 +18,9 @@ import { Answer } from './quick';
 import { ScoreCard } from './score';
 import { AskBar } from './askbar';
 import { Reminders } from './dash';
-import { DueSplit, useRoom, type DueHead } from './split';
+import { codeOf, doneOf, pickOf, setSteps, shownIn, useTicks } from './owned';
+import { StartPage, type Own } from './start';
+import { chosen, DueSplit, Split, useRoom, type DueHead } from './split';
 import { FILING } from '@shared/knowledge/filing';
 import { FREE } from './plan';
 import { JobFlow, kindOf, KIND, type Job } from './job';
@@ -101,9 +103,24 @@ export function AgencyPage({ id, k }: { id: string; k: keyof typeof AGENCY }) {
     {gaps.map((g) => <p key={g.id} className="mt-3 text-sm text-muted">Not checked here yet: {g.requirement.name}.{g.requirement.portal && <> <Ext href={g.requirement.portal.url}>Ask the agency</Ext></>}</p>)}</>;
 }
 /** Registrations, licenses and permits as one path, in the order to get them. */
-export function PermitsPage({ id }: { id: string }) {
+export function PermitsPage({ id, ...q }: { id: string; view?: string; g?: string; s?: string }) {
+  useTicks(id);
+  const mine = __MINT__ ? pickOf(id) : null; return mine ? <Registered id={id} mine={mine} {...q} /> : <PermitList id={id} />;
+}
+/** Registering, taxes and returns of a saved business, under the same headings as a new one. The planner is its own. */
+function Registered({ id, mine, view, g, s }: { id: string; mine: NonNullable<ReturnType<typeof pickOf>>; view?: string; g?: string; s?: string }) {
+  const v = compute(id), done = doneOf(id, mine.q), seen = new Set<string>(), shown = shownIn(mine.q), returns = dutiesOf(id).groups.flatMap((x) => x.xs).filter((x) => x.o.version?.deadlines.length && !seen.has(x.o.requirement.code) && !!seen.add(x.o.requirement.code)).map((x) => ({ c: x.o.requirement.code, k: agencyOf(x.o.requirement.authority.code), name: x.o.requirement.name, what: x.o.version!.summary, when: x.ask ? 'Add your schedule to see dates' : x.when, next: x.next }));
+  const others = v.obligations.filter((o) => isPermit(o) && !returns.some((r) => r.c === o.requirement.code) && !shown.has(o.requirement.code)), on = others.filter((o) => ACTIVE.includes(o.result)), maybe = v.obligations.filter((o) => isPermit(o) && o.result === 'insufficient_info');
+  const own: Own = { id, name: biz(id)!.name, done: { ...done, ...mine.tax }, mark: (xs, yes) => setSteps(id, mine.q, xs, yes), returns, first: v.tasks.find((t) => t.status === 'open')?.due_date,
+    guide: (c) => <HowPage key={c} inside id={id} code={c} />,
+    kept: (x) => { const c = codeOf(x.id), o = c ? v.obligations.find((y) => y.requirement.code === c && ACTIVE.includes(y.result)) : undefined; return o ? { href: how(id, o.requirement.code), expires: o.expires_on } : null; },
+    foot: <>{on.length > 0 && <Fold title="Also for your business">{on.map((o) => <Item key={o.id} id={id} o={o} sub={o.user_status === 'done' ? 'Done' : o.version?.summary} />)}</Fold>}{maybe.length > 0 && <Fold title="Only if it describes you">{maybe.map((o) => <Item key={o.id} id={id} o={o} sub={o.version?.who_applies} />)}</Fold>}</> };
+  return <StartPage {...mine.q} view={view ?? '1'} g={g} s={s} own={own} />;
+}
+/** Shown until the business has a type and a kind of work. */
+function PermitList({ id }: { id: string }) {
   const v = compute(id), all = v.obligations.filter(isPermit), on = all.filter((o) => ACTIVE.includes(o.result)), maybe = all.filter((o) => o.result === 'insufficient_info'), done = on.filter((o) => o.user_status === 'done').length;
-  return <><H title="Permits and licenses">{on.length ? `${done} of ${on.length} done. Get them in this order.` : 'Nothing is needed for your current answers.'}</H>{!__MINT__ && <div className="mb-5"><RegisterCard id={id} /></div>}
+  return <><H title="Registrations and licenses">{on.length ? `${done} of ${on.length} done. Get them in this order.` : 'Nothing is needed for your current answers.'}</H>{!__MINT__ && <div className="mb-5"><RegisterCard id={id} /></div>}
     <ol className="mb-6">{on.map((o, i) => { const ok = o.user_status === 'done', t = nextOf(v, o.requirement.code), a = agencyOf(o.requirement.authority.code); return <li key={o.id} className="relative flex gap-4 pb-4"><span aria-hidden className={`absolute bottom-0 left-[19px] top-10 w-0.5 ${i === on.length - 1 ? 'hidden' : ok ? 'bg-teal' : 'bg-line'}`} /><span className={`z-[1] grid size-10 shrink-0 place-items-center rounded-full border-2 font-bold ${ok ? 'border-teal bg-teal text-white' : 'border-navy bg-white text-navy'}`}>{ok ? <Check size={20} aria-label="Done" /> : i + 1}</span><div className="panel flex min-w-0 flex-1 flex-wrap items-center gap-3 px-4 py-3"><div className="min-w-40 flex-1"><p className="font-semibold text-navy">{o.requirement.name}</p><p className="text-sm text-muted">{AGENCY[a].short}{o.result === 'optional' ? '. Optional' : ''}{o.expires_on ? `. Expires ${fmtDate(o.expires_on)}` : t && !ok ? `. Due ${fmtDate(t.due_date)}` : ''}</p></div>{ok ? <a href={how(id, o.requirement.code)} className="text-sm font-semibold">Details</a> : <a href={how(id, o.requirement.code, t?.id)} className="btn-2 !min-h-9 !px-3 text-teal-deep" aria-label={`${GET(o)}: ${o.requirement.name}`}>{GET(o)}</a>}</div></li>; })}</ol>
     {maybe.length > 0 && <Fold title="Only if it describes you">{maybe.map((o) => <Item key={o.id} id={id} o={o} sub={o.version?.who_applies} />)}</Fold>}
     <p className="text-sm text-muted">City licenses and health permits, such as food permits, are not covered here. <Ext href="https://dor.wa.gov/open-business/apply-business-license">Check them on the state business license page</Ext>. <a href="/start">Compare business types</a></p></>;
@@ -124,9 +141,11 @@ export function Settings({ id, v }: { id: string; v: View }) {
 /** The dashboard: what is next, the year ahead, who you deal with, and what to get. */
 /** What needs doing now: everything late, and everything due in the next 30 days. */
 function Now({ id, v }: { id: string; v: View }) {
+  const room = useRoom(), [, redraw] = useState(0), kept = `${id}|now`;
   const [err, setErr] = useState(''), open = v.tasks.filter((t) => t.status === 'open'), end = addDays(v.today, 30), now = open.filter((t) => t.due_date <= end), next = open.find((t) => t.due_date > end), late = now.filter((t) => t.due_date < v.today).length, [all, setAll] = useState(false), show = all ? now : now.slice(0, 5);
   return <section aria-label="Do now"><div className="mb-3 flex flex-wrap items-baseline justify-between gap-2"><h2>Do now</h2><span className="text-sm">{late > 0 && <strong className="text-red">{late} late. </strong>}Next 30 days</span></div>
-    {now.length ? <ul className="space-y-3">{show.map((t) => { const name = t.requirement?.name ?? t.title, k = t.requirement && agencyOf(t.requirement.authority.code); return <li key={t.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border-2 border-teal bg-white px-4 py-3"><DateBox due={t.due_date} today={v.today} /><span className="min-w-44 flex-1"><a href={taskHref(id, t)} className="serif block text-lg font-semibold leading-tight !text-ink">{name}</a><span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">{k && <AgencyTag k={k} />}{t.period_label && <span>For {t.period_label}</span>}<strong className={t.due_date < v.today ? 'text-red' : ''}>{when(t.due_date, v.today)}</strong></span></span><span className="flex gap-2"><a href={taskHref(id, t)} className="btn !min-h-10 !px-4 !text-white" aria-label={`How to do it: ${name}`}>How to do it</a><button type="button" className="btn-2 !min-h-10 !px-4" aria-label={`Done: ${name}`} onClick={() => { setErr(''); void tick(id, [t.id], true).catch((e) => setErr(e.message)); }}>Done</button></span></li>; })}</ul>
+    {now.length && room ? <Split pid="now-panel" short name="Due now" now={chosen.get(kept) ?? show[0].id} pick={(k) => { chosen.set(kept, k); redraw((n) => n + 1); }} heads={show.map((t) => { const name = t.requirement?.name ?? t.title, k = t.requirement && agencyOf(t.requirement.authority.code); return { key: t.id, title: name, side: `${fmtDate(t.due_date, { month: 'short', day: 'numeric' })}, ${when(t.due_date, v.today)}`, I: k ? AGENCY[k].icon : CalendarDays, color: k ? AGENCY[k].color : '#151d42', items: <><button type="button" className="btn-2 mb-4" aria-label={`Done: ${name}`} onClick={() => { setErr(''); void tick(id, [t.id], true).catch((e) => setErr(e.message)); }}><Check size={18} aria-hidden />Done</button><HowPage key={t.id} inside id={id} code={t.requirement?.code} taskId={t.id} /></> }; })} />
+      : now.length ? <ul className="space-y-3">{show.map((t) => { const name = t.requirement?.name ?? t.title, k = t.requirement && agencyOf(t.requirement.authority.code); return <li key={t.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border-2 border-teal bg-white px-4 py-3"><DateBox due={t.due_date} today={v.today} /><span className="min-w-44 flex-1"><a href={taskHref(id, t)} className="serif block text-lg font-semibold leading-tight !text-ink">{name}</a><span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">{k && <AgencyTag k={k} />}{t.period_label && <span>For {t.period_label}</span>}<strong className={t.due_date < v.today ? 'text-red' : ''}>{when(t.due_date, v.today)}</strong></span></span><span className="flex gap-2"><a href={taskHref(id, t)} className="btn !min-h-10 !px-4 !text-white" aria-label={`How to do it: ${name}`}>How to do it</a><button type="button" className="btn-2 !min-h-10 !px-4" aria-label={`Done: ${name}`} onClick={() => { setErr(''); void tick(id, [t.id], true).catch((e) => setErr(e.message)); }}>Done</button></span></li>; })}</ul>
       : <p className="rounded-xl border-2 border-teal bg-white px-4 py-4">Nothing is due in the next 30 days.{next && <> Next: <a href={taskHref(id, next)} className="font-semibold">{next.requirement?.name ?? next.title}</a>, {fmtDate(next.due_date)}.</>}</p>}
     {now.length > show.length && <button type="button" className="mt-3 min-h-9 cursor-pointer font-semibold text-teal-deep underline" onClick={() => setAll(true)}>Show {now.length - show.length} more</button>}{err && <p role="alert" className="mt-3 rounded-md bg-red-wash px-4 py-2 text-sm text-red">{err}</p>}</section>;
 }
@@ -137,7 +156,7 @@ export function HomePage({ id }: { id: string }) {
     <Reminders id={id} />
     <Now id={id} v={v} />
     <section><div className="mb-3 flex flex-wrap items-baseline justify-between gap-2"><h2>Coming up</h2><a href={`/b/${id}/planner`} className="text-sm font-semibold">See by agency or date</a></div><Year tasks={v.tasks} today={v.today} base={`/b/${id}/planner`} /></section>
-    <Duties id={id} />
+    <Duties id={id} guide={(c) => <HowPage key={c} inside id={id} code={c} />} />
     <ScoreCard id={id} /></div>;
   return <div className="@container space-y-9"><div className="grid items-start gap-4 @md:grid-cols-[minmax(0,1fr)_minmax(215px,300px)]"><div className="@md:order-2"><Deadlines id={id} /></div>
       <div className="@md:order-1"><h1 className="break-words">{biz(id)!.name}</h1>{late > 0 && <p className="mt-2 font-semibold text-red">{late} overdue. Start with {late === 1 ? 'it' : 'those'}.</p>}{next && <div className="mt-4 flex flex-col items-center text-center"><Ring days={n} /><p className="mt-2 text-sm text-muted">until your next deadline</p><p className="font-semibold leading-snug text-navy">{next.requirement?.name ?? next.title}</p></div>}</div></div>
@@ -145,7 +164,7 @@ export function HomePage({ id }: { id: string }) {
     {!act && <a href={`/b/${id}/profile`} className="panel block px-4 py-3 font-semibold">Choose your business type for a better list ›</a>}
     <section><h2 className="mb-2">Your deadlines by agency</h2><ByAgency id={id} v={v} /></section>
     <section><h2 className="mb-2">Your months ahead</h2><Year tasks={v.tasks} today={v.today} base={`/b/${id}/planner`} /></section>
-    {permits.length > 0 && <section><h2 className="mb-2">Permits and licenses</h2><Path href={`/b/${id}/permits`} steps={permits.map((o) => ({ name: SHORT[o.requirement.code] ?? o.requirement.name, done: o.user_status === 'done', optional: o.result === 'optional' }))} /></section>}</div>;
+    {permits.length > 0 && <section><h2 className="mb-2">Registrations and licenses</h2><Path href={`/b/${id}/permits`} steps={permits.map((o) => ({ name: SHORT[o.requirement.code] ?? o.requirement.name, done: o.user_status === 'done', optional: o.result === 'optional' }))} /></section>}</div>;
 }
 const SHORT: Record<string, string> = { 'wa.sos.formation': 'Company formation', 'wa.sos.initial_report': 'Initial report', 'wa.sos.foreign': 'Out-of-state registration', 'fed.ein': 'EIN', 'wa.dor.business_license': 'Business license', 'wa.dor.employer_accounts': 'Employer accounts', 'wa.dor.reseller_permit': 'Reseller permit', 'wa.lni.contractor': 'Contractor registration', 'wa.dor.trade_name': 'Trade name', 'fed.2553': 'S corporation election' };
 
@@ -167,7 +186,7 @@ export function HowPage({ id, code, taskId, inside }: { id: string; code?: strin
     {ask.length > 0 && <section className="mb-5 rounded-lg border border-[#ecd3a4] bg-amber-wash px-4 py-3">{inside ? <h4 className="font-semibold">Does this apply to you?</h4> : <h2 className="!text-base">Does this apply to you?</h2>}<Answers id={id} facts={ask} /></section>}
     {__MINT__ && ready.length > 0 && <section className="mb-5"><Sub inside={inside}>Have ready</Sub><ul className="rounded-xl border-2 border-dashed border-teal bg-white px-4 py-3">{ready.map((d) => <li key={d} className="flex gap-2.5 py-0.5"><Check size={18} aria-hidden className="mt-1 shrink-0 text-teal" />{d}</li>)}</ul></section>}
     {guide?.words && <section className="mb-5"><Sub inside={inside}>Words to know</Sub><dl className="grid gap-x-6 gap-y-2.5 rounded-xl bg-teal-wash px-4 py-3.5 sm:grid-cols-2">{guide.words.map(([w, m]) => <div key={w}><dt className="font-semibold">{w}</dt><dd className="leading-snug">{m}</dd></div>)}</dl></section>}
-    {steps.length > 0 && <section className="mb-5" aria-labelledby="steps"><div className="mb-2 flex items-baseline justify-between">{inside ? <h4 id="steps" className="serif text-xl font-semibold">How to do it</h4> : <h2 id="steps">How to do it</h2>}<span className="text-sm text-muted">{count} of {guide?.steps.length ?? steps.length} done</span></div>
+    {steps.length > 0 && <section className="mb-5" aria-labelledby={inside ? `steps-${key}` : 'steps'}><div className="mb-2 flex items-baseline justify-between">{inside ? <h4 id={`steps-${key}`} className="serif text-xl font-semibold">How to do it</h4> : <h2 id="steps">How to do it</h2>}<span className="text-sm text-muted">{count} of {guide?.steps.length ?? steps.length} done</span></div>
       <JobFlow flow={flow} />
       {guide ? <ol className="space-y-3">{guide.steps.map((s, i) => { const on = ticks.has(LONG + i); return <li key={s.do} className={`panel ${on ? 'bg-paper' : 'bg-white'}`}><label className="flex cursor-pointer items-start gap-3 px-4 pt-3.5"><input type="checkbox" className="mt-1 size-5 shrink-0 accent-teal" checked={on} onChange={(e) => tick(LONG + i, e.target.checked)} /><span className={`!m-0 flex-1 !text-lg !font-semibold leading-snug ${on ? 'text-muted line-through' : ''}`}>{i + 1}. {s.do}</span></label><div className="pb-4 pl-12 pr-4 pt-1"><p>{s.how}</p>{s.list && <dl className="mt-3 space-y-2 border-t border-line pt-3">{s.list.map(([a, b]) => <div key={a} className="sm:flex sm:gap-3"><dt className="font-semibold sm:w-40 sm:shrink-0">{a}</dt><dd>{b}</dd></div>)}</dl>}</div></li>; })}</ol> :
       <ol className="panel divide-y divide-line">{steps.map((s, i) => { const I = KIND[kindOf(s)][1]; return <li key={s}><label className="flex cursor-pointer items-start gap-3 px-4 py-3 hover:bg-paper"><input type="checkbox" className="mt-0.5 size-5 shrink-0 accent-teal" checked={ticks.has(i)} onChange={(e) => tick(i, e.target.checked)} /><span className={`!m-0 flex-1 !font-normal ${ticks.has(i) ? 'text-muted line-through' : ''}`}><strong className="mr-1.5 text-navy">{i + 1}.</strong>{s}</span><I size={18} aria-hidden className="mt-1 shrink-0 text-teal" /></label></li>; })}</ol>}{err && <p role="alert" className="mt-2 rounded bg-red-wash px-3 py-2 text-sm text-red">{err}</p>}</section>}

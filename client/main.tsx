@@ -136,7 +136,7 @@ async function page(path: string, query: string): Promise<ReactNode> {
     case '': return <Live key={id} f={() => <HomePage id={id} />} />;
     case 'irs': case 'dor': case 'lni': case 'esd': case 'pfml': case 'sos': case 'dshs': return <Live key={m[2]} f={() => <AgencyPage id={id} k={m[2] as Agency} />} />;
     case 'score': return <Live key={q.month ?? ''} f={() => <ScorePage id={id} month={q.month} />} />;
-    case 'permits': case 'registrations': case 'licenses': return <PermitsPage id={id} />;
+    case 'permits': case 'registrations': case 'licenses': return <PermitsPage id={id} view={q.view} g={q.g} s={q.s} />;
     case 'guides': return <GuidesPage id={id} />;
     case 'how': return <HowPage key={`${q.req}|${q.task}`} id={id} code={q.req} taskId={q.task} />;
     case 'planner': case 'calendar': return q.req ? <HowPage id={id} code={q.req} /> : <PlannerPage id={id} month={q.month} view={q.view} show={q.show} task={q.task} />;
@@ -164,7 +164,7 @@ function StartButton() {
 }
 function Side({ id, name, path, logo, late }: { id: string; name: string; path: string; logo: ReactNode; late: number }) {
   const menu = useRef<HTMLDetailsElement>(null), base = `/b/${id}`; useEffect(() => { if (menu.current) menu.current.open = false; }, [path]);
-  const groups: [string, [string, string, LucideIcon][]][] = [['', [['', 'Home', House], ['/planner', 'Deadline planner', CalendarDays], ...(__MINT__ ? [['/score', 'My compliance', ChartColumn] as [string, string, LucideIcon]] : []), ['/permits', 'Permits and licenses', BadgeCheck]]], ['Help', [['@/start', 'Start a business', Rocket], ['/guides', 'How to file', BookOpen], ['/assistant', 'Ask Claude', MessageCircle]]], ['My business', [['/profile', 'Business details', Store], ['/settings', 'Settings', SettingsIcon]]]];
+  const groups: [string, [string, string, LucideIcon][]][] = [['', [['', 'Home', House], ['/planner', 'Deadline planner', CalendarDays], ...(__MINT__ ? [['/score', 'My compliance', ChartColumn] as [string, string, LucideIcon]] : []), ['/permits', 'Registrations and licenses', BadgeCheck]]], ['Help', [['@/start', 'Start a business', Rocket], ['/guides', 'How to file', BookOpen], ['/assistant', 'Ask Claude', MessageCircle]]], ['My business', [['/profile', 'Business details', Store], ['/settings', 'Settings', SettingsIcon]]]];
   const list = groups.map(([g, xs]) => <div key={g} className="mb-3">{g && <p className="mb-0.5 px-3 text-xs font-semibold text-[#9fb3d1]">{g}</p>}<ul>{xs.map(([h, l, I]) => { const on = path === base + h; return <li key={h}><a href={h.startsWith('@') ? h.slice(1) : base + h} aria-current={on ? 'page' : undefined} className={`flex min-h-10 items-center gap-2.5 rounded-md px-3 py-1 text-[15px] leading-tight no-underline hover:no-underline ${on ? 'bg-white font-semibold text-navy' : 'text-white hover:bg-white/10'}`}><I size={18} aria-hidden className="shrink-0" /><span className="flex-1">{l}</span>{h === '/planner' && late > 0 && <span className="rounded-full bg-red-wash px-2 text-xs font-semibold text-red">{late}</span>}</a></li>; })}</ul></div>);
   const who = <div className="mb-3 px-3"><p className="break-words font-semibold leading-snug">{name}</p><a href="/businesses" className="text-sm text-[#c9d4ff]">All businesses</a></div>;
   if (__MINT__) {
@@ -183,7 +183,7 @@ function Account({ stacked }: { stacked?: boolean }) {
 const Small = () => <footer className="bg-navy px-4 py-4 text-center text-sm text-white"><p className="mx-auto max-w-4xl">{DISCLAIMER} City and county rules are not listed. It is not affiliated with any government agency.</p></footer>;
 /** The closing band of the second look. Every link is one the app already has. */
 function Foot({ id }: { id: string }) {
-  const go2 = [['Home', `/b/${id}`], ['Deadline planner', `/b/${id}/planner`], ['Permits and licenses', `/b/${id}/permits`], ['How to file', `/b/${id}/guides`]], as = Object.values(AGENCY), head = 'mb-3 text-sm font-medium text-[#c9d4ff]';
+  const go2 = [['Home', `/b/${id}`], ['Deadline planner', `/b/${id}/planner`], ['Registrations and licenses', `/b/${id}/permits`], ['How to file', `/b/${id}/guides`]], as = Object.values(AGENCY), head = 'mb-3 text-sm font-medium text-[#c9d4ff]';
   return <footer className="mt-14 bg-navy text-white"><div className="mx-auto grid max-w-6xl gap-9 px-4 py-11 sm:grid-cols-2 sm:px-8 lg:grid-cols-[1.4fr_1fr_1.2fr_1.2fr]"><div><p className="serif text-2xl">Tax Compass</p><p className="mt-3 text-sm leading-relaxed">{DISCLAIMER}</p></div><div><p className={head}>Menu</p><ul className="space-y-2">{go2.map(([l, h]) => <li key={l}><a href={h} className="text-white">{l}</a></li>)}</ul></div>
     {[as.slice(0, 4), as.slice(4)].map((xs, i) => <div key={i}><p className={head}>{i ? 'More official sites' : 'Official sites'}</p><ul className="space-y-2">{xs.map((a) => <li key={a.name}><a href={a.site} target="_blank" rel="noopener noreferrer" className="text-white">{a.name}</a></li>)}</ul></div>)}</div><p className="mx-auto max-w-6xl border-t border-white/30 px-4 py-5 text-sm sm:px-8">{SCOPE_NOTE} It is not affiliated with any government agency.</p></footer>;
 }

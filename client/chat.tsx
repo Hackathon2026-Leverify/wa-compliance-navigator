@@ -9,6 +9,8 @@ import { businessAnswer, levelAnswer, mentions, personal, signInFirst, unsureLea
 import { Md } from './components/markdown';
 import { active, cardOfStep, labels, onScreen, owned, talkAbout } from './mine';
 import { dutiesOf, structureOf } from './duties';
+import { pickOf } from './owned';
+import type { StartType } from '@shared/knowledge/start';
 import { Penny } from './penny';
 import { companyName } from './questions';
 import { useRoute, type Route } from './route';
@@ -16,15 +18,15 @@ import { biz, startNote, status } from './store';
 import { compute } from './view';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const SCREENS: Record<string, string> = { '': 'Home', '/planner': 'Deadline planner', '/score': 'My compliance', '/permits': 'Permits and licenses', '/profile': 'Business details', '/settings': 'Settings' }, PLAN: Record<string, string> = { '1': 'Registration process', '2': 'Taxes you pay', '3': 'Returns you file', '4': 'Deadline planner' };
+const SCREENS: Record<string, string> = { '': 'Home', '/planner': 'Deadline planner', '/score': 'My compliance', '/permits': 'Registrations and licenses', '/profile': 'Business details', '/settings': 'Settings' }, PLAN: Record<string, string> = { '1': 'Registration process', '2': 'Taxes you pay', '3': 'Returns you file', '4': 'Deadline planner' };
 interface Msg { role: 'user' | 'assistant'; content: string; reply?: Reply; note?: string }
 export interface Where { ask: Omit<Ask, 'question' | 'past'>; ideas: string[]; /** The business Penny speaks about. */ on?: string; href: (key: string) => string | undefined }
 /** What is on the screen, and what is known about the business. Never its name, sales or any other amount. */
 export function where(r: Route): Where {
-  const q = Object.fromEntries(new URLSearchParams(r.query)), open = r.path.match(/^\/b\/([^/]+)(\/how|\/planner)?/), front = r.path === '/businesses', act = front ? active() : onScreen(), id = open && biz(open[1]) ? open[1] : front && act && !act.plan ? act.id : undefined;
+  const q = Object.fromEntries(new URLSearchParams(r.query)), open = r.path.match(/^\/b\/([^/]+)(\/how|\/planner|\/permits)?/), front = r.path === '/businesses', act = front ? active() : onScreen(), id = open && biz(open[1]) ? open[1] : front && act && !act.plan ? act.id : undefined;
   const first = (k: string) => (/^(start|reg|company\.types)/.test(k) ? '/create' : undefined);
   if (id) {
-    const v = compute(id), s = structureOf(id), codes = new Set(dutiesOf(id).groups.flatMap((g) => g.xs.map((x) => x.o.requirement.code))), todo = v.tasks.filter((t) => t.status === 'open' && t.requirement), late = todo.filter((t) => t.due_date < v.today).slice(0, 4), soon = todo.filter((t) => t.due_date >= v.today).slice(0, 8), page = open?.[2] ? q.req ?? v.tasks.find((t) => t.id === q.task)?.requirement?.code : undefined;
+    const v = compute(id), s = structureOf(id), codes = new Set(dutiesOf(id).groups.flatMap((g) => g.xs.map((x) => x.o.requirement.code))), todo = v.tasks.filter((t) => t.status === 'open' && t.requirement), late = todo.filter((t) => t.due_date < v.today).slice(0, 4), soon = todo.filter((t) => t.due_date >= v.today).slice(0, 8), page = open?.[2] === '/permits' ? (q.s ? (q.view !== '1' ? q.s : cardOfStep((pickOf(id)?.q.type ?? 'llc') as StartType, q.s)) : undefined) : open?.[2] ? q.req ?? v.tasks.find((t) => t.id === q.task)?.requirement?.code : undefined;
     return { on: id, ask: { page, screen: front ? 'First page' : `${SCREENS[r.path.slice(`/b/${id}`.length)] ?? 'A guide'}, in a saved business`, about: { company: s.name, kind: activity(biz(id)!.profile.sub_industry)?.name, staff: s.staff }, dates: [...late, ...soon].map((t) => ({ key: t.requirement!.code, due: t.due_date })) }, href: (k) => (codes.has(k) || v.obligations.some((o) => o.requirement.code === k) ? `/b/${id}/how?req=${encodeURIComponent(k)}` : undefined),
       ideas: page && card(page) ? ['Explain this in simple words', 'What do I need before I start?', 'How do I pay?'] : ['What is still left to do?', 'What is due next?', 'Which taxes do I pay?'] };
   }

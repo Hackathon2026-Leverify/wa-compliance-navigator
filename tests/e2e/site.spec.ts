@@ -15,7 +15,7 @@ test('works with no server: add, reload, tick, two windows, delete', async ({ pa
   await p.reload(); await now(p); await expect(p.getByRole('heading', { level: 1 })).toHaveText('Net Co');
   // a second window with an older copy cannot overwrite a newer one
   const two = await context.newPage(); await two.goto(p.url()); await now(two);
-  const rows = (q: Page) => q.getByRole('region', { name: 'Do now' }).getByRole('listitem'), done = (q: Page) => q.getByRole('region', { name: 'Do now' }).getByRole('button', { name: /^Done:/ }).first().click(), n = await rows(p).count();
+  const rows = (q: Page) => q.getByRole('navigation', { name: 'Due now' }).getByRole('listitem'), done = (q: Page) => q.getByRole('region', { name: 'Do now' }).getByRole('button', { name: /^Done:/ }).first().click(), n = await rows(p).count();
   if (n) { await done(p); await expect(rows(p)).toHaveCount(n - 1); await done(two); await expect(two.getByText(/changed in another window/)).toBeVisible(); await p.reload(); await now(p); await expect(rows(p)).toHaveCount(n - 1); }
   await p.locator('nav ul').first().getByRole('link', { name: 'Settings', exact: true }).click(); await expect(p.getByText(/saved only in this browser/)).toBeVisible();
   // the search box on a new plan: small, and it knows the plan
