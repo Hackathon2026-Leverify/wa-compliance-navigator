@@ -93,4 +93,4 @@ describe('assistant', () => {
     expect((await call(ana, 'POST', `/businesses/${idOf(2)}/ask`, { question: 'more', live: false })).status).toBe(429);
   });
 });
-describe('pages', () => { it('sends the app with a strict content policy', async () => { const r = await fetch(base); expect(r.status).toBe(200); expect(r.headers.get('content-security-policy')).toContain("frame-ancestors 'none'"); expect(r.headers.get('x-powered-by')).toBeNull(); expect(await r.text()).toContain('WA Compliance Navigator'); }); });
+describe('pages', () => { it('sends the app with a strict content policy', async () => { const r = await fetch(base); expect(r.status).toBe(200); expect(r.headers.get('content-security-policy')).toContain("frame-ancestors 'none'"); expect(r.headers.get('x-powered-by')).toBeNull(); expect(await r.text()).toContain('Tax Compass'); }); });

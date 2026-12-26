@@ -1,4 +1,4 @@
-# WA Compliance Navigator
+# Tax Compass
 
 Helps small businesses see which IRS and Washington State taxes, permits and returns apply, when each is due, and how to file.
 General information only. The rules were matched to official pages, but no tax professional has reviewed them yet.
@@ -38,7 +38,7 @@ Until sign-up is switched on, everything stays in the visitor's browser and noth
 Netlify Identity keeps the passwords. Businesses are kept in Netlify Blobs, in one folder per person. The server part is `netlify/data.ts`; it asks Identity who is signed in for every request. Reminders are shown in the app and can be added to a calendar.
 
 ### Admin dashboard
-Total visitors, registered users, active users and business profiles, at `/#/admin`. The server shows it only to admins. Choose one way:
+Total visitors, registered users, active users, users who left (not back for 30 days), business profiles and deleted businesses, at `/#/admin`. The server shows it only to admins. Choose one way:
 - Environment variable `ADMIN_EMAILS`: one or more emails, separated by commas. Then deploy again.
 - Or Netlify > Identity > Users > the person > Edit settings > Role: `admin`. They sign out and in again.
 

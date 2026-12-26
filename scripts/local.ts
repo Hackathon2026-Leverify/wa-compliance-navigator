@@ -36,6 +36,6 @@ app.use((req, res, next) => {
 });
 app.use(createApp(config, store as Store, { client }));
 const listen = (port: number, left: number) => { const s = createServer(app); s.once('error', (e: NodeJS.ErrnoException) => { if (e.code === 'EADDRINUSE' && left) listen(port + 1, left - 1); else { console.error(e.message); process.exit(1); } });
-  s.listen(port, '127.0.0.1', () => { const url = `http://localhost:${port}`; console.log(`\n  WA Compliance Navigator is running: ${url}\n  Your test data: ${file}\n  Ask Claude: ${config.ANTHROPIC_API_KEY ? 'on' : 'off (needs ANTHROPIC_API_KEY in .env)'}\n  To stop: close this window, or press Ctrl+C.\n`);
+  s.listen(port, '127.0.0.1', () => { const url = `http://localhost:${port}`; console.log(`\n  Tax Compass is running: ${url}\n  Your test data: ${file}\n  Ask Claude: ${config.ANTHROPIC_API_KEY ? 'on' : 'off (needs ANTHROPIC_API_KEY in .env)'}\n  To stop: close this window, or press Ctrl+C.\n`);
     if (!process.argv.includes('--no-open')) { const [c, a] = process.platform === 'win32' ? ['cmd', ['/c', 'start', '', url]] : [process.platform === 'darwin' ? 'open' : 'xdg-open', [url]]; spawn(c as string, a as string[], { stdio: 'ignore', detached: true }).on('error', () => {}).unref(); } }); };
 listen(config.PORT, 10);

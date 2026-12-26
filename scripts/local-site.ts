@@ -25,6 +25,6 @@ const app = createServer(async (q, r) => {
   } catch (e) { console.error((e as Error).message); if (!r.headersSent) r.writeHead(500); r.end(); }
 });
 const listen = (port: number, left: number) => { app.once('error', (e: NodeJS.ErrnoException) => { if (e.code === 'EADDRINUSE' && left) listen(port + 1, left - 1); else { console.error(e.message); process.exit(1); } }); app.listen(port, '127.0.0.1'); };
-app.on('listening', () => { const url = `http://localhost:${(app.address() as { port: number }).port}`; console.log(`\n  WA Compliance Navigator with Penny is running: ${url}\n  Groq key: ${key() ? 'found' : `not yet. Penny answers from the guides.\n  To add it: open ${keyFile}, paste the key, save`}\n  To stop: close this window.\n`);
+app.on('listening', () => { const url = `http://localhost:${(app.address() as { port: number }).port}`; console.log(`\n  Tax Compass with Penny is running: ${url}\n  Groq key: ${key() ? 'found' : `not yet. Penny answers from the guides.\n  To add it: open ${keyFile}, paste the key, save`}\n  To stop: close this window.\n`);
   if (!process.argv.includes('--no-open')) { const [c, a] = process.platform === 'win32' ? ['cmd', ['/c', 'start', '', url]] : [process.platform === 'darwin' ? 'open' : 'xdg-open', [url]]; spawn(c as string, a as string[], { stdio: 'ignore', detached: true }).on('error', () => {}).unref(); } });
 listen(Number(process.env.PORT) || 8080, 10);

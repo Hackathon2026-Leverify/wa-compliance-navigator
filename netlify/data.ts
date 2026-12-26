@@ -3,7 +3,7 @@
  * Netlify Identity gives them. The id always comes from Identity itself, never from what the browser says.
  */
 import type { Biz, StartNote } from '../shared/business';
-import { isAdmin, stats, used, visited, visitorId } from './admin';
+import { deleted, isAdmin, stats, used, visited, visitorId } from './admin';
 import { canMail, stopPage, type Wants } from './mail';
 import { bizInput, businessId, mergeStart, startInput } from '../shared/business';
 export interface Kept { data: any; etag?: string }
@@ -55,7 +55,7 @@ export async function data(req: Request, shelf: Shelf, site: string | undefined,
       const cur = await shelf.get(key), old = 'This business was changed in another window. Reload the page to see the latest, then try again.'; if (!cur) return stop(404, 'not_found', 'That business was not found.'); if (cur.data.updated !== seen) return stop(412, 'stale', old);
       const updated = new Date(Math.max(Date.now(), Date.parse(cur.data.updated) + 1)).toISOString(); return cur.etag && (await shelf.set(key, { ...b, updated }, { onlyIfMatch: cur.etag })) ? say(200, { updated }) : stop(412, 'stale', old);
     }
-    if (key && req.method === 'DELETE') { await shelf.remove(key); return say(204); }
+    if (key && req.method === 'DELETE') { const had = await shelf.get(key); await shelf.remove(key); if (had) await deleted(shelf, id!).catch((e) => console.error('count', (e as Error).name)); return say(204); }
     return stop(404, 'not_found', 'There is nothing at this address.');
   } catch (e) {
     if ((e as Error).name === 'ZodError') return stop(400, 'bad_request', 'Some of that could not be saved. Check what you typed.');
