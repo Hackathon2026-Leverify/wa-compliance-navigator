@@ -18,7 +18,7 @@ import { Answer } from './quick';
 import { ScoreCard } from './score';
 import { AskBar } from './askbar';
 import { Reminders } from './dash';
-import { codeOf, doneOf, pickOf, setSteps, shownIn, useTicks } from './owned';
+import { codeOf, doneOf, pickOf, putBack, setSteps, shownIn, useTicks } from './owned';
 import { StartPage, type Own } from './start';
 import { chosen, DueSplit, Split, useRoom, type DueHead } from './split';
 import { FILING } from '@shared/knowledge/filing';
@@ -111,7 +111,7 @@ export function PermitsPage({ id, ...q }: { id: string; view?: string; g?: strin
 function Registered({ id, mine, view, g, s }: { id: string; mine: NonNullable<ReturnType<typeof pickOf>>; view?: string; g?: string; s?: string }) {
   const v = compute(id), done = doneOf(id, mine.q), seen = new Set<string>(), shown = shownIn(mine.q), returns = dutiesOf(id).groups.flatMap((x) => x.xs).filter((x) => x.o.version?.deadlines.length && !seen.has(x.o.requirement.code) && !!seen.add(x.o.requirement.code)).map((x) => ({ c: x.o.requirement.code, k: agencyOf(x.o.requirement.authority.code), name: x.o.requirement.name, what: x.o.version!.summary, when: x.ask ? 'Add your schedule to see dates' : x.when, next: x.next }));
   const others = v.obligations.filter((o) => isPermit(o) && !returns.some((r) => r.c === o.requirement.code) && !shown.has(o.requirement.code)), on = others.filter((o) => ACTIVE.includes(o.result)), maybe = v.obligations.filter((o) => isPermit(o) && o.result === 'insufficient_info');
-  const own: Own = { id, name: biz(id)!.name, done: { ...done, ...mine.tax }, mark: (xs, yes) => setSteps(id, mine.q, xs, yes), returns, first: v.tasks.find((t) => t.status === 'open')?.due_date,
+  const own: Own = { id, name: biz(id)!.name, done: { ...done, ...mine.tax }, mark: (xs, yes) => setSteps(id, mine.q, xs, yes), putBack: (was) => putBack(id, mine.q, was), returns, first: v.tasks.find((t) => t.status === 'open')?.due_date,
     guide: (c) => <HowPage key={c} inside id={id} code={c} />,
     kept: (x) => { const c = codeOf(x.id), o = c ? v.obligations.find((y) => y.requirement.code === c && ACTIVE.includes(y.result)) : undefined; return o ? { href: how(id, o.requirement.code), expires: o.expires_on } : null; },
     foot: <>{on.length > 0 && <Fold title="Also for your business">{on.map((o) => <Item key={o.id} id={id} o={o} sub={o.user_status === 'done' ? 'Done' : o.version?.summary} />)}</Fold>}{maybe.length > 0 && <Fold title="Only if it describes you">{maybe.map((o) => <Item key={o.id} id={id} o={o} sub={o.version?.who_applies} />)}</Fold>}</> };

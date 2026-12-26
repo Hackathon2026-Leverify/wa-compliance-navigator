@@ -35,8 +35,11 @@ export function doneOf(id: string, q: Pick): Ticks {
   return out;
 }
 /** Saves which steps are done, and the same registrations for the other pages of this business. Dates stay. */
-export function setSteps(id: string, q: Pick, change: Step[], on: boolean): Promise<void> {
-  const done = doneOf(id, q), v = compute(id), ids = new Set(change.map((s) => s.id)), all = stepsOf(q), yes = (s: Step) => (ids.has(s.id) ? on : (done[s.key] ?? []).includes(s.id)), reg: Ticks = {};
+export function setSteps(id: string, q: Pick, change: Step[], on: boolean): Promise<void> { const done = doneOf(id, q), ids = new Set(change.map((s) => s.id)); return write(id, q, (s) => (ids.has(s.id) ? on : (done[s.key] ?? []).includes(s.id))); }
+/** Puts the ticks back exactly as they were. */
+export const putBack = (id: string, q: Pick, was: Ticks) => write(id, q, (s) => (was[s.key] ?? []).includes(s.id));
+function write(id: string, q: Pick, yes: (s: Step) => boolean): Promise<void> {
+  const v = compute(id), all = stepsOf(q), reg: Ticks = {};
   for (const s of all) if (yes(s)) (reg[s.key] ??= []).push(s.id);
   return save(id, (b) => { b.reg = reg; for (const code of new Set(all.map((s) => CODE[s.id]).filter(Boolean))) { const o = b.done[code], now = all.filter((s) => CODE[s.id] === code).every(yes); if (o || now !== v.obligations.some((x) => x.requirement.code === code && x.user_status === 'done')) b.done[code] = { issued_on: o?.issued_on ?? null, expires_on: o?.expires_on ?? null, done: now }; } });
 }
