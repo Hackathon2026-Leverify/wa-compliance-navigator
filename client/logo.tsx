@@ -1,0 +1,2 @@
+/** The sign of Tax Compass: a needle that points the way. */
+export const Compass = ({ size = 30 }: { size?: number }) => <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden className="shrink-0"><circle cx="16" cy="16" r="15" fill="#23418f" /><circle cx="16" cy="16" r="11.5" fill="none" stroke="#fff" strokeWidth="1.5" opacity=".55" /><path d="M21.5 10.5 18 18l-7.5 3.5L14 14z" fill="#ffc53d" /><path d="M10.5 21.5 14 14l4 4z" fill="#fff" /></svg>;

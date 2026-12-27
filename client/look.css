@@ -76,9 +76,11 @@ main button.border-teal:not([aria-pressed]) { border-radius: 14px; background: #
 .welcome-h1 { font-size: clamp(1.75rem, 3.4vw, 2.35rem); line-height: 1.18; letter-spacing: -.02em; text-wrap: balance; }
 .welcome-h2 { font-size: clamp(1.35rem, 2.2vw, 1.6rem); line-height: 1.25; scroll-margin-top: 1.5rem; }
 /* A small shop on a yellow card. It starts as a plan and opens once */
-.welcome-art { overflow: hidden; border-radius: 16px; background: #ffdf94; padding: 1.5rem 3rem 0; } .welcome-shop { position: relative; max-width: 15rem; margin: 0 auto -.45rem; } .welcome-open { position: absolute; inset: 0; background: #ffdf94; animation: welcome-open 1.3s cubic-bezier(.6, 0, .2, 1) .6s both; }
-@keyframes welcome-open { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
-@media (prefers-reduced-motion: reduce) { .welcome-open { animation: none; } }
+.welcome-app { overflow: hidden; border: 1px solid var(--edge); border-radius: 14px; background: var(--paper, #f7f8fc); box-shadow: 0 18px 40px -18px rgb(20 28 64 / .35); user-select: none; } .welcome-app-view { height: 21rem; overflow: hidden; }
+@media (min-width: 1500px) { .welcome-app-view { height: 27rem; } .welcome-h1 { font-size: 2.75rem; } }
+/* The two choices: the picture beside the words. */
+.choice { display: grid; grid-template-columns: 7rem minmax(0, 1fr); align-items: stretch; width: 100%; } .choice-art { display: grid; place-items: center; padding: .75rem .6rem; }
+@media (min-width: 1100px) { .choice { grid-template-columns: 10.6rem minmax(0, 1fr); } .choice-art { padding: .75rem 1.1rem; } }
 /* A sentence with two words to choose */
 .welcome-ask { line-height: 2.5; }
 select.welcome-word { display: inline-block; width: auto; max-width: 100%; min-height: 0; margin-inline: .25rem; padding: .4rem .6rem; border: 1px solid #7f8ab3; border-radius: 8px; background-color: #fff; color: #182f6e; font: inherit; font-weight: 600; line-height: 1.3; cursor: pointer; }

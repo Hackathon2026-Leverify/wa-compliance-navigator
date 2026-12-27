@@ -86,7 +86,7 @@ Every route needs a sign-in except `/api/health`, `/api/config` and `/api/auth/*
 | `GET /api/me` | Who is signed in |
 | `GET, POST /api/businesses` | List, create |
 | `GET, PUT, DELETE /api/businesses/:id` | Read, replace, delete. `PUT` needs `If-Match` with the last `updated` value |
-| `GET, PUT /api/start` | Progress in Start a Business |
+| `GET, PUT /api/start` | Progress in Start a business |
 | `POST /api/businesses/:id/ask` | Ask Claude about a saved business, answered line by line |
 | `POST /api/start/ask` | The same for a plan that is not saved yet. The server works the plan out again from the answers |
 

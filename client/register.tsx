@@ -53,7 +53,7 @@ function Guide({ id, type, k, onClose }: { id?: string; type?: string; k?: Agenc
 /** Opens the registration guide, for one agency or for all of them. */
 export function RegisterButton({ id, type, k, className = 'btn-2', children }: { id?: string; type?: string; k?: Agency; className?: string; children?: ReactNode }) {
   const [open, setOpen] = useState(false);
-  // Registering belongs to Start a Business. A saved business shows its compliances instead.
+  // Registering belongs to Start a business. A saved business shows its compliances instead.
   if (__MINT__ && id) return null;
   return <><button type="button" className={className} aria-haspopup="dialog" aria-label={k ? `How to register: ${AGENCY[k].name}` : undefined} onClick={() => setOpen(true)}>{children ?? 'How to register'}</button>{open && <Guide id={id} type={type} k={k} onClose={() => setOpen(false)} />}</>;
 }

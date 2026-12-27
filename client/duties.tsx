@@ -18,7 +18,7 @@ export function structureOf(id: string) {
 const OFTEN: Record<string, string> = { payday: 'After each payday', monthly: 'Every month', quarterly: 'Every quarter', annual: 'Every year' };
 /** Rules without a date of their own, and when they matter. Everything not listed here is an ongoing rule. */
 const WITH: Record<string, string> = { 'wa.dor.bo_tax': 'Paid with the Washington business tax return', 'wa.dor.sales_tax': 'Paid with the Washington business tax return', 'wa.dor.use_tax': 'Paid with the Washington business tax return', 'wa.dor.marketplace_reporting': 'Goes on the Washington business tax return', 'wa.dor.sbc': 'Claimed on the Washington business tax return', 'fed.se_tax': 'Filed with your Form 1040', 'wa.pfml.employer_share': 'Paid with the Paid Leave report', 'wa.cares.withholding': 'Taken from each paycheck', 'fed.w4': 'On the first day of each new employee', 'fed.payroll_records': 'Always. Keep them for 4 years', 'wa.lni.wages': 'Every payday' };
-/** Registrations belong to Start a Business, so they are left out here. */
+/** Registrations belong to Start a business, so they are left out here. */
 const SIGN_UP = ['fed.ein', 'fed.2553', 'wa.dor.trade_name', 'wa.sos.foreign', 'wa.dor.reseller_permit', 'wa.dor.business_license', 'wa.dor.employer_accounts', 'wa.sos.formation', 'fed.boi'];
 const INCOME = ['fed.1040', 'fed.1040es', 'fed.se_tax', 'fed.1065', 'fed.1120s', 'fed.1120', 'fed.1120es'], COMPANY = ['wa.sos.annual_report', 'wa.sos.initial_report'], CONTRACT = ['fed.1099nec'];
 const HIRE = ['wa.dshs.new_hire', 'fed.i9'];

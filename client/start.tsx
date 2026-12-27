@@ -102,7 +102,7 @@ export interface Own { id: string; name: string; done: Record<string, string[]>;
 export function StartPage({ own, ...q }: Pick & { own?: Own }) {
   const room = useRoom(), note = own ? { type: null, done: own.done } : startNote(), { t, k } = read(q), [err, setErr] = useState(''), [parts, setParts] = useState([!__MINT__, false, false, false]), [openId, setOpenId] = useState<string | null>(null), [undo, setUndo] = useState<{ where: string; text: string; was: Record<string, string[]> } | null>(null);
   if (__MINT__ && t && k && (q.edit || q.staff === undefined)) return <Questions key={`${t}${q.kind}${note.done['corp-tax']?.[0] ?? ''}`} q={q} t={t} k={k} />;
-  if (!t || !k || q.edit) return <div className="mx-auto max-w-3xl"><h1 className="mb-4">Start a Business</h1><Begin first={k || t ? q : undefined} /></div>;
+  if (!t || !k || q.edit) return <div className="mx-auto max-w-3xl"><h1 className="mb-4">Start a business</h1><Begin first={k || t ? q : undefined} /></div>;
   const { count, staff, began, many, tax, phases, ...plan } = planFor(q, note.done)!, dates = own ? [] : plan.dates, returns: (Omit<(typeof plan.returns)[number], 'steps' | 'site'> & { next?: string; steps?: string[]; site?: (typeof plan.returns)[number]['site'] })[] = own?.returns ?? plan.returns, all = phases.flatMap((p) => p.steps), taxes = taxesFor(k, t, staff, tax), KI = iconFor(k);
   const isDone = (s: Step) => (note.done[s.key] ?? []).includes(s.id), done = all.filter(isDone).length, num = new Map(all.map((s, i) => [s.id, i + 1]));
   const save = (n: Record<string, string[]>) => { setErr(''); return saveStart({ type: planHref({ ...q, view: undefined, g: undefined, s: undefined }).split('?')[1], done: { ...note.done, ...n } }).catch((e) => setErr(e.message)); };
