@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
 export const fmtDate = (iso: string | null | undefined, opts: Intl.DateTimeFormatOptions = { month: 'short', day: 'numeric', year: 'numeric' }) => (iso ? new Intl.DateTimeFormat('en-US', { ...opts, timeZone: 'UTC' }).format(new Date(`${iso.slice(0, 10)}T00:00:00Z`)) : '');
+/** Dates inside a sentence, written the way people read them. */
+export const plainDates = (x: string) => x.replace(/\d{4}-\d{2}-\d{2}/g, (d) => fmtDate(d));
 export const daysUntil = (iso: string, today: string) => Math.round((+new Date(`${iso}T00:00:00Z`) - +new Date(`${today}T00:00:00Z`)) / 864e5);
 export const fmtRate = (v: number | null, unit: string) => (v === null ? 'Not verified' : unit === 'percent' ? `${v}%` : unit === 'usd' ? `$${v.toLocaleString('en-US')}` : v.toLocaleString('en-US'));
 type Tone = 'teal' | 'navy' | 'amber' | 'red' | 'gray';
