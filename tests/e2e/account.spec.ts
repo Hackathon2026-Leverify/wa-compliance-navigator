@@ -17,7 +17,7 @@ test.beforeAll(async () => {
       if (at === 'user') { const x = mine(); return x ? json(200, { ...x, password: undefined }) : json(401, {}); }
       if (at === 'logout') { await new Promise((ok) => setTimeout(ok, 400)); r.writeHead(204); return r.end(); } return json(404, {});
     }
-    if (u.pathname.startsWith('/api/')) { const b = await read(q), a = await data(new Request(`${URL_}${q.url}`, { method: q.method, headers: q.headers as any, body: b.length ? (b as any) : undefined }), shelf, URL_, env); r.writeHead(a.status, Object.fromEntries(a.headers)); r.end(await a.text()); return; }
+    if (u.pathname.startsWith('/api/')) { const b = await read(q), a = await data(new Request(`${URL_}${q.url}`, { method: q.method, headers: Object.fromEntries(Object.entries(q.headers).filter(([k]) => k !== 'if-match')) as any, body: b.length ? (b as any) : undefined }), shelf, URL_, env); r.writeHead(a.status, Object.fromEntries(a.headers)); r.end(await a.text()); return; }
     const f = path.join('dist/site', u.pathname === '/' ? 'index.html' : path.basename(u.pathname)); if (!existsSync(f)) { r.writeHead(404); r.end(); return; } r.writeHead(200, { 'content-type': T[path.extname(f)], 'content-security-policy': csp }); r.end(readFileSync(f));
   }); await new Promise<void>((ok) => s.listen(PORT, ok));
 });

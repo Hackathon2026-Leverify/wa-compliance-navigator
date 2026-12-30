@@ -50,7 +50,7 @@ export function save(id: string, edit: (b: Biz) => void, isNew?: Biz): Promise<v
   queue.set(id, p);
   return p.catch((e) => {
     if (biz(id) === next) { list = old ? list.map((b) => (b.id === id ? old : b)) : list.filter((b) => b.id !== id); changed(); }
-    throw new Error(e instanceof ApiError && [400, 401, 409, 412, 413].includes(e.status) ? e.message : FAILED);
+    throw new Error(e instanceof ApiError && [400, 401, 404, 409, 412, 413, 428].includes(e.status) ? e.message : FAILED);
   });
 }
 /** New businesses that are still being set up, each with its own answers and ticks. Kept beside the saved businesses, never mixed with them. */

@@ -50,7 +50,7 @@ export async function data(req: Request, shelf: Shelf, site: string | undefined,
     }
     if (id && !key) return stop(404, 'not_found', 'That business was not found.');
     if (key && req.method === 'PUT') {
-      const seen = req.headers.get('if-match')?.match(/^(?:W\/)?"(.+)"$/)?.[1]; if (!seen) return stop(428, 'no_version', 'Send the version you last saw in If-Match.');
+      const seen = new URL(req.url).searchParams.get('seen') || req.headers.get('if-match')?.match(/^(?:W\/)?"(.+)"$/)?.[1]; if (!seen) return stop(428, 'no_version', 'This page is out of date. Reload it, then try again.'); // in the address, because Netlify removes If-Match on the way here
       const b = bizInput.parse(body) as Biz; if (b.id !== id) return stop(400, 'bad_request', 'That is a different business.');
       const cur = await shelf.get(key), old = 'This business was changed in another window. Reload the page to see the latest, then try again.'; if (!cur) return stop(404, 'not_found', 'That business was not found.'); if (cur.data.updated !== seen) return stop(412, 'stale', old);
       const updated = new Date(Math.max(Date.now(), Date.parse(cur.data.updated) + 1)).toISOString(); return cur.etag && (await shelf.set(key, { ...b, updated }, { onlyIfMatch: cur.etag })) ? say(200, { updated }) : stop(412, 'stale', old);
