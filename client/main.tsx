@@ -26,9 +26,9 @@ import { accountMode, needsPassword, notice } from './account';
 import { Dash, ReminderBell, showTab } from './dash';
 import { download } from './download';
 import { SignUp, type Way } from './sign-up';
-import { ChartColumn, ChevronRight, Rocket, Trash2, BadgeCheck, BookOpen, CalendarDays, House, LayoutDashboard, ListChecks, MessageCircle, Settings as SettingsIcon, Store, type LucideIcon } from 'lucide-react';
+import { ChevronRight, Rocket, Trash2, BadgeCheck, BookOpen, CalendarDays, House, LayoutDashboard, ListChecks, MessageCircle, Settings as SettingsIcon, Store, type LucideIcon } from 'lucide-react';
 import { AGENCY, type Agency } from './graphics';
-import { ScoreLine, ScorePage } from './score';
+import { CountFrom } from './score';
 import { Settings as Schedule, AgencyPage, DeadlineChip, GuidesPage, HomePage, HowPage, PermitsPage, PlannerPage } from './screens';
 import { AdminPage } from './admin';
 import { countVisit } from './visit';
@@ -121,6 +121,7 @@ function SettingsFor({ id }: { id: string }) {
   return <div className="max-w-3xl space-y-8"><PageHead title="Settings" />
     <section className="panel p-6"><h2>Reminders</h2><p className="mt-1 text-sm">The page of each business shows what is late and what is due in 7 days. For alerts on your phone, add your deadlines to Google Calendar, Outlook or Apple Calendar. The file asks for an alert 7 days and 1 day before each date. Add it again after you change your answers. {mail() ? 'You can also get an email before each deadline: press “Email me reminders” on the page of the business.' : ''}</p><a className="btn-2 mt-4" href={`/b/${id}/calendar/export?format=ics&status=open`}>Export to calendar</a></section>
     <section className="panel p-6"><h2>Your data</h2><p className="mt-1 text-sm">{__LOCAL__ ? (accountMode() === 'account' ? 'Your businesses are saved in your own account on Netlify, which hosts this site. Other people who use this app cannot see them in it. The people who run this site can reach the storage. ' : 'Your businesses are saved only in this browser, on this device. They are not sent to us. Clearing your browser data deletes them, and they do not appear on your other devices. Anyone who uses this browser can see them. ') + 'When you ask Penny, in her window or in the question box on a page, your words, your types of business, the steps you have done and your next dates go to Groq, the AI service that writes her answers. Your business names and amounts are not sent unless you type an amount or a different name.' + (accountMode() === 'account' ? ' To count visitors, this site keeps one random number for each browser and the days it came. Browsers that ask not to be tracked are not counted.' : '') : 'Your businesses are saved under your own sign-in. Other people who use this app cannot see them in it. The people who run your team’s Google Cloud project can reach the database. When you use the assistant, your business answers go to Claude. Web searches use your question only.'} Never enter Social Security numbers, bank details or passwords.</p><button className="btn-2 mt-4" onClick={() => download('my-business.json', JSON.stringify(b, null, 2)).then(() => setMsg('Saved.'), (e) => setMsg(e.message ?? 'The download was cancelled.'))}>Download this business</button></section>
+    {__MINT__ && <CountFrom id={id} />}
     <section className="panel border-red/30 p-6"><h2>Delete</h2><p className="mb-3 mt-1 text-sm">Removes this business{__LOCAL__ && accountMode() === 'browser' ? ' from this browser' : ' from your account'}.</p><DeleteBusiness id={id} name={b.name} onDone={() => { showTab('old'); go('/businesses', true); }} /></section>{__MINT__ && <p className="text-sm text-muted">{DISCLAIMER} Covers the IRS and Washington State only. City and county rules, health permits, immigration and other states are not covered. Not affiliated with any government agency.</p>}{msg && <p role="status" className="text-sm">{msg}</p>}</div>;
 }
 
@@ -137,7 +138,7 @@ async function page(path: string, query: string): Promise<ReactNode> {
   switch (m[2]) {
     case '': return <Live key={id} f={() => <HomePage id={id} />} />;
     case 'irs': case 'dor': case 'lni': case 'esd': case 'pfml': case 'sos': case 'dshs': return <Live key={m[2]} f={() => <AgencyPage id={id} k={m[2] as Agency} />} />;
-    case 'score': return <Live key={q.month ?? ''} f={() => <ScorePage id={id} month={q.month} />} />;
+    case 'score': go(`/b/${id}/planner${q.month ? `?month=${encodeURIComponent(q.month)}` : ''}`, true); return null; // its chart is above the planner now
     case 'permits': case 'registrations': case 'licenses': return <PermitsPage id={id} view={q.view} g={q.g} s={q.s} />;
     case 'guides': return <GuidesPage id={id} />;
     case 'how': return <HowPage key={`${q.req}|${q.task}`} id={id} code={q.req} taskId={q.task} />;
@@ -168,7 +169,7 @@ function StartButton() {
 const PANE = '(min-width: 640px)', usePane = () => useSyncExternalStore((f) => { const m = matchMedia(PANE); m.addEventListener('change', f); return () => m.removeEventListener('change', f); }, () => matchMedia(PANE).matches);
 function Side({ id, name, path, logo, late, pane }: { /** The top bar without the menu, or the menu alone. */ pane?: 'top' | 'menu'; id: string; name: string; path: string; logo: ReactNode; late: number }) {
   const menu = useRef<HTMLDetailsElement>(null), base = `/b/${id}`; useEffect(() => { if (menu.current) menu.current.open = false; }, [path]);
-  const groups: [string, [string, string, LucideIcon][]][] = [['', [['', 'Home', House], ['/planner', 'Deadline planner', CalendarDays], ...(__MINT__ ? [['/score', 'My compliance', ChartColumn] as [string, string, LucideIcon]] : []), ['/permits', 'Registrations and licenses', BadgeCheck]]], ['Help', [['@/start', 'Start a business', Rocket], ['/guides', 'How to file', BookOpen], ['/assistant', 'Ask Claude', MessageCircle]]], ['My business', [['/profile', 'Business details', Store], ['/settings', 'Settings', SettingsIcon]]]];
+  const groups: [string, [string, string, LucideIcon][]][] = [['', [['', 'Home', House], ['/planner', 'Deadline planner', CalendarDays], ['/permits', 'Registrations and licenses', BadgeCheck]]], ['Help', [['@/start', 'Start a business', Rocket], ['/guides', 'How to file', BookOpen], ['/assistant', 'Ask Claude', MessageCircle]]], ['My business', [['/profile', 'Business details', Store], ['/settings', 'Settings', SettingsIcon]]]];
   const list = groups.map(([g, xs]) => <div key={g} className="mb-3">{g && <p className="mb-0.5 px-3 text-xs font-semibold text-[#9fb3d1]">{g}</p>}<ul>{xs.map(([h, l, I]) => { const on = path === base + h; return <li key={h}><a href={h.startsWith('@') ? h.slice(1) : base + h} aria-current={on ? 'page' : undefined} className={`flex min-h-10 items-center gap-2.5 rounded-md px-3 py-1 text-[15px] leading-tight no-underline hover:no-underline ${on ? 'bg-white font-semibold text-navy' : 'text-white hover:bg-white/10'}`}><I size={18} aria-hidden className="shrink-0" /><span className="flex-1">{l}</span>{h === '/planner' && late > 0 && <span className="rounded-full bg-red-wash px-2 text-xs font-semibold text-red">{late}</span>}</a></li>; })}</ul></div>);
   const who = <div className="mb-3 px-3"><p className="break-words font-semibold leading-snug">{name}</p><a href="/businesses" className="text-sm text-[#c9d4ff]">All businesses</a></div>;
   if (__MINT__) {

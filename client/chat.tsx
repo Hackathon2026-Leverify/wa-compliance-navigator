@@ -18,7 +18,7 @@ import { biz, startNote, status } from './store';
 import { compute } from './view';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const SCREENS: Record<string, string> = { '': 'Home', '/planner': 'Deadline planner', '/score': 'My compliance', '/permits': 'Registrations and licenses', '/profile': 'Business details', '/settings': 'Settings' }, PLAN: Record<string, string> = { '1': 'Registration process', '2': 'Taxes you pay', '3': 'Returns you file', '4': 'Deadline planner' };
+const SCREENS: Record<string, string> = { '': 'Home', '/planner': 'Deadline planner', '/permits': 'Registrations and licenses', '/profile': 'Business details', '/settings': 'Settings' }, PLAN: Record<string, string> = { '1': 'Registration process', '2': 'Taxes you pay', '3': 'Returns you file', '4': 'Deadline planner' };
 interface Msg { role: 'user' | 'assistant'; content: string; reply?: Reply; note?: string }
 export interface Where { ask: Omit<Ask, 'question' | 'past'>; ideas: string[]; /** The business Penny speaks about. */ on?: string; href: (key: string) => string | undefined }
 /** What is on the screen, and what is known about the business. Never its name, sales or any other amount. */
